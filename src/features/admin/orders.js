@@ -4,8 +4,9 @@ import { EMAILJS_SERVICE } from '../../config/env';
 import { saveContentToDb } from './content';
 import { notifyUserByEmail } from '../auth';
 import { loadOrders } from '../orders';
-import { dbDelete, dbUpdate } from '../../lib/api';
+import { dbUpdate } from '../../lib/api';
 import { store } from '../../store/state';
+import { sb } from '../../lib/supabaseClient';
 import { convertGDriveUrl, escHtml, nameUnit, showToast } from '../../ui/helpers';
 import emailjs from '@emailjs/browser';
 
@@ -70,8 +71,11 @@ itemsStr = o.items_detail.map(i => `${nameUnit(i)} ×${i.qty}`).join(', ');
 export async function deleteOrderAdmin(id) {
   if (!confirm('Permanently delete this order? This cannot be undone — the record will be gone forever.')) return;
   const numericId = parseInt(id);
-  const ok = await dbDelete('orders', numericId);
-  if (!ok) { showToast('Delete failed', 'error'); return; }
+  const { data, error } = await sb.functions.invoke('admin-delete-order', { body: { orderId: numericId } });
+  if (error || data?.error) {
+    showToast('Delete failed: ' + (data?.error || error?.message || 'Unknown error'), 'error');
+    return;
+  }
   store.orders = store.orders.filter(o => o.id != numericId);
   renderAdminOrders();
   showToast('Order permanently deleted');
@@ -261,13 +265,19 @@ export async function saveUpiSettings() {
   const upiQrUrl = convertGDriveUrl(document.getElementById('ed-upiQrUrl').value.trim());
   const enableCod = document.getElementById('ed-enableCod').checked;
   const enableUpi = document.getElementById('ed-enableUpi').checked;
-  store.content.upiId = upiId;
-  store.content.upiName = upiName;
-  store.content.upiQrUrl = upiQrUrl;
-  store.content.enableCod = enableCod;
-  store.content.enableUpi = enableUpi;
-  await saveContentToDb({ upiId, upiName, upiQrUrl, enableCod, enableUpi });
-  showToast('Payment settings saved! ✓');
+  const updates = { upiId, upiName, upiQrUrl, enableCod, enableUpi };
+
+  // Mutual exclusion with Razorpay (see admin/razorpay.js for the other
+  // direction): manual QR and the online gateway can never both be on.
+  if (enableUpi && store.content.enableRazorpay === true) {
+    updates.enableRazorpay = false;
+    showToast('Manual UPI QR enabled — Razorpay was automatically turned off.');
+  } else {
+    showToast('Payment settings saved! ✓');
+  }
+
+  Object.assign(store.content, updates);
+  await saveContentToDb(updates);
 }
 export function loadBillSettingsEditor() {
 const c = store.content;

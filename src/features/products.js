@@ -255,8 +255,8 @@ export function renderProductCard(p) {
     ? `<div class="product-img-logo"><img src="${logoUrl}" alt="logo" onerror="this.parentElement.style.display='none'"/></div>`
     : `<div class="product-img-logo" style="font-size:11px;font-weight:800;color:var(--green);">GSR</div>`;
     const imgs=getProductImages(p);
-const layoutClass = 'layout-' + (p.layout_style || 'natural') + (p.out_of_stock ? ' is-oos' : '');
-const imgContent=imgs.length>0?`<img src="${imgs[0]}" alt="${p.name}" onerror="this.style.display='none'"/>`:`<span style="font-size:48px;">${p.icon||'🫙'}</span>`;
+const layoutClass = 'layout-' + (p.layout_style || 'natural') + (p.out_of_stock ? ' is-oos' : '') + (imgs.length>0 ? ' img-loading' : '');
+const imgContent=imgs.length>0?`<img src="${imgs[0]}" alt="${p.name}" loading="lazy" onload="this.classList.add('loaded');this.closest('.product-img').classList.remove('img-loading')" onerror="this.style.display='none';this.closest('.product-img').classList.remove('img-loading')"/>`:`<span style="font-size:48px;">${p.icon||'🫙'}</span>`;
 const clickAttr=`onclick="openProductPage(${p.id})" style="cursor:pointer;"`;
 const nameWithUnit = p.unit ? `${p.name} ${p.unit}` : p.name;
 const oosBadge = p.out_of_stock ? `<div class="oos-badge">Out of Stock</div>` : '';
@@ -410,10 +410,9 @@ let accHtml = '';
   pdpCurrentImgIdx = 0;
   const mainBox = document.querySelector('.pdp-main-img-box');
   const thumbsEl = document.getElementById('pdp-thumbs');
-  
-  if (pdpImagesList.length > 0) {
-    mainBox.innerHTML = `<img id="pdp-main-img" src="${pdpImagesList[0]}" alt="${p.name}" onclick="openLightbox(pdpImagesList, pdpCurrentImgIdx, '${p.name.replace(/'/g,"\\'")}')"/>`;
-    
+    if (pdpImagesList.length > 0) {
+    mainBox.classList.add('img-loading');
+    mainBox.innerHTML = `<img id="pdp-main-img" src="${pdpImagesList[0]}" alt="${p.name}" loading="lazy" onload="this.classList.add('loaded');this.closest('.pdp-main-img-box').classList.remove('img-loading')" onerror="this.closest('.pdp-main-img-box').classList.remove('img-loading')" onclick="openLightbox(pdpImagesList, pdpCurrentImgIdx, '${p.name.replace(/'/g,"\\'")}')"/>`;
     if (pdpImagesList.length > 1) {
       thumbsEl.innerHTML = pdpImagesList.map((img, i) => `
         <div class="pdp-thumb ${i===0?'active':''}" onclick="setPdpMainImage(${i})">
@@ -468,7 +467,12 @@ if (!skipHistory) {
 export function setPdpMainImage(idx, manual = true) {
   pdpCurrentImgIdx = idx;
   const mainImg = document.getElementById('pdp-main-img');
-  if(mainImg) mainImg.src = pdpImagesList[idx];
+  if(mainImg) {
+    mainImg.classList.remove('loaded');
+    const box = mainImg.closest('.pdp-main-img-box');
+    if (box) box.classList.add('img-loading');
+    mainImg.src = pdpImagesList[idx];
+  }
   
   const thumbs = document.querySelectorAll('.pdp-thumb');
   thumbs.forEach(el => el.classList.remove('active'));

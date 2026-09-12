@@ -8,12 +8,14 @@ import { refreshStorage, renderAdminDashboard } from './features/admin/dashboard
 import { renderAdminDelhiverySetup, renderAdminDelivery, renderAdminDeliveryDays } from './features/admin/delivery';
 import { renderAdminFaq, updateFaqPendingBadge } from './features/admin/faq';
 import { loadBillSettingsEditor, loadUpiSettingsEditor, renderAdminOrders } from './features/admin/orders';
+import { loadRazorpaySettingsEditor } from './features/admin/razorpay';
 import { renderAdminPolicies } from './features/admin/policies';
 import { closeProductModal, populateOfferProductSelect, renderActiveOffers, renderAdminProducts, setupProductImgPreviews } from './features/admin/products';
 import { renderAdminReviews } from './features/admin/reviews';
 import { markNotificationsRead, onLoginSuccess, renderNotificationsPage, switchAuth } from './features/auth';
 import { closeCartDirect } from './features/cart';
 import { closeDeliveryPolicyDirect } from './features/checkout';
+import { initPayments } from './features/payments'; // side-effect import: registers window.payWithRazorpay
 import { applyDeliveryPolicyLinkVisibility, loadSlabs } from './features/delivery';
 import { applyFaqContent, loadFaqs, renderFaqAskBox, renderFaqPage, renderHomeFaqs } from './features/faqs';
 import { renderUserDash } from './features/orders';
@@ -145,7 +147,7 @@ const cap=name.charAt(0).toUpperCase()+name.slice(1);
 const panel=document.getElementById('admin'+cap);const side=document.getElementById('sidebar'+cap);
 if(panel)panel.classList.add('active');if(side)side.classList.add('active');
 const actions={dashboard:renderAdminDashboard,products:renderAdminProducts,reviews:renderAdminReviews,orders:renderAdminOrders,customers:renderAdminCustomers,offers:()=>{populateOfferProductSelect();renderActiveOffers();},hero:loadHeroEditor,slides:loadSlidesEditor,ticker:loadTickerEditor,categories:renderCategoriesAdmin,logo:loadLogoEditor,about:loadAboutEditor,
-contact_edit:()=>{loadContactEditor();loadBranchesEditor();},features:loadFeaturesEditor,delivery:renderAdminDelivery,deliverydays:renderAdminDeliveryDays,delhiverysetup:renderAdminDelhiverySetup,storage:refreshStorage,promo:loadPromoEditor,billsettings:loadBillSettingsEditor,shopcontent:loadShopContentEditor,valuepackcontent:loadVpPageContentEditor,upisettings:loadUpiSettingsEditor,faq:renderAdminFaq,policies:renderAdminPolicies};
+contact_edit:()=>{loadContactEditor();loadBranchesEditor();},features:loadFeaturesEditor,delivery:renderAdminDelivery,deliverydays:renderAdminDeliveryDays,delhiverysetup:renderAdminDelhiverySetup,storage:refreshStorage,promo:loadPromoEditor,billsettings:loadBillSettingsEditor,shopcontent:loadShopContentEditor,valuepackcontent:loadVpPageContentEditor,upisettings:loadUpiSettingsEditor,razorpaysettings:loadRazorpaySettingsEditor,faq:renderAdminFaq,policies:renderAdminPolicies};
 if(actions[name])actions[name]();
 // Automatically scroll down to the panel on mobile devices
 if(window.innerWidth <= 640 && panel) {
@@ -201,18 +203,33 @@ if (hash.startsWith('product-')) {
 // ══════════ INIT ══════════
 export async function init() {
   emailjs.init(EMAILJS_PUBLIC_KEY);
+  initPayments();
   const d=new Date();d.setDate(d.getDate()+1);
   const bkDate=document.getElementById('bk-date');if(bkDate)bkDate.min=d.toISOString().split('T')[0];
   const now=new Date();const later=new Date(now.getTime()+7*24*3600000);
   const fmt=dt=>dt.toISOString().slice(0,16);
   const ofStart=document.getElementById('of-start');const ofEnd=document.getElementById('of-end');
   if(ofStart)ofStart.value=fmt(now);if(ofEnd)ofEnd.value=fmt(later);
-  await Promise.all([loadSlabs(), loadProducts(),loadOffers(),loadSiteContent(),loadHeroSlides(),loadCategories(), loadReviews(), loadFaqs(), loadPolicies()]);
-  applyContent();applyLogo();renderHeroSlides();populateFilterBar();renderTopCategories();renderFooterCategories();renderHomeCategoryBlocks();setupScrollReveal();setupProductImgPreviews();renderHomeFaqs();updateFaqPendingBadge();startSearchPlaceholderCycle();renderFooterPolicyLinks();
-  setTimeout(renderHomeReviews, 1500);
-  const {data:{session}}=await sb.auth.getSession();
-if(session)await onLoginSuccess(session.user, false);
-resetSliderAuto();
+   try {
+    await Promise.all([loadSlabs(), loadProducts(),loadOffers(),loadSiteContent(),loadHeroSlides(),loadCategories(), loadReviews(), loadFaqs(), loadPolicies()]);
+    applyContent();applyLogo();renderHeroSlides();populateFilterBar();renderTopCategories();renderFooterCategories();renderHomeCategoryBlocks();setupScrollReveal();setupProductImgPreviews();renderHomeFaqs();updateFaqPendingBadge();startSearchPlaceholderCycle();renderFooterPolicyLinks();
+    setTimeout(renderHomeReviews, 1500);
+    const {data:{session}}=await sb.auth.getSession();
+    if(session)await onLoginSuccess(session.user, false);
+    resetSliderAuto();
+    // Only a genuinely successful load hides the skeleton -- this is the
+    // one and only place real content is revealed.
+    const boot = document.getElementById('bootSkeleton');
+    if (boot) { boot.classList.add('hidden'); setTimeout(() => boot.remove(), 400); }
+  } catch (e) {
+    // On failure (no internet, Supabase unreachable, misconfigured .env,
+    // etc.) we deliberately do NOT hide the skeleton or fall through to
+    // whatever partially/default content exists underneath -- the customer
+    // should only ever see a loading state or a clear "can't connect"
+    // message, never a static placeholder that looks like real data.
+    console.error('init() failed', e);
+    showBootError();
+  }
 const initialHash = location.hash.replace('#', '');
 if (initialHash.startsWith('product-')) {
   const id = parseInt(initialHash.split('-')[1]);
@@ -230,9 +247,21 @@ if (initialHash.startsWith('product-')) {
     const gf = document.getElementById('globalFooter'); if (gf) gf.style.display = 'block';
   }
 }
+function showBootError() {
+  const boot = document.getElementById('bootSkeleton');
+  if (!boot) return;
+  boot.innerHTML = `<div style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;gap:18px;">
+    <span class="spinner" style="width:32px;height:32px;"></span>
+    <p style="font-size:14.5px;color:var(--text2,#555);max-width:320px;line-height:1.5;">Unable to connect. Please check your internet connection and try again.</p>
+    <button class="btn-primary" onclick="location.reload()" style="padding:11px 26px;">Retry</button>
+  </div>`;
+}
 init();
 
-
+setTimeout(() => {
+  const boot = document.getElementById('bootSkeleton');
+  if (boot && !boot.classList.contains('hidden')) showBootError();
+}, 8000);
 // --- expose to window: referenced by inline HTML on*="" attributes (see migration notes) ---
 
 window.closeMobileMenu = closeMobileMenu;

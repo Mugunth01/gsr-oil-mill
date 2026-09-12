@@ -41,9 +41,14 @@ export async function ensureBillNo() {
   }
   return checkoutState.billNo;
 }
-// ══════════ PLACE ORDER (COD / UPI) ══════════
+// ══════════ PLACE ORDER (COD / manual UPI) ══════════
+// Razorpay orders never go through this function -- they're created and
+// verified server-side (see payments.js -> create-razorpay-order /
+// verify-razorpay-payment) and land in `orders` only via the service-role
+// edge function, never via a direct client insert.
 export async function placeOrder() {
   const method = checkoutState.paymentMethod;
+  if (method === 'razorpay') { showToast('Please use the Pay Securely button for online payment.', 'error'); return; }
   let txnId = '';
   let payStatus = '';
   if (method === 'upi') {
@@ -91,34 +96,49 @@ dbOrder.bill_no = billNo;
   const saved = await dbInsert('orders', dbOrder);
   if (!saved) { showToast('Order save failed.', 'error'); btn.textContent = 'Place Order'; btn.disabled = false; return; }
   const fullOrder = normalizeOrder({ ...dbOrder, id: saved.id, created_at: new Date().toISOString() });
+  const paymentLabel = method === 'cod' ? 'Cash on Delivery' : 'UPI Payment (Verifying)';
+  const paymentDetailsLine = dbOrder.payment_method + ' - ' + payStatus + (txnId ? ' (TXN: ' + txnId + ')' : '');
+  showOrderPlacedAndNotify(fullOrder, paymentLabel, paymentDetailsLine);
+  btn.textContent = 'Place Order'; btn.disabled = false;
+}
+
+// ══════════ SHARED SUCCESS HANDLER ══════════
+// Used by both placeOrder() above (COD / manual UPI, client-inserted) and
+// payments.js's Razorpay flow (order already inserted + verified server-side
+// by the create-razorpay-order/verify-razorpay-payment edge functions -- this
+// function never inserts anything itself, it only reflects success in the UI
+// and fires the customer-facing order-placed modal + admin alert).
+export function showOrderPlacedAndNotify(fullOrder, paymentLabel, paymentDetailsLine) {
   store.orders.push(fullOrder);
   store.cart = []; updateCartCount();
   document.getElementById('orderModalMsg').textContent = 'Your order placed successfully! 🎉';
-document.getElementById('orderModalSub').innerHTML =
-  `Your order (Bill #${billNo}) is confirmed.<br/>Expected Delivery: <strong>${checkoutState.expectedDate || 'TBD'}</strong><br/>Payment: ${method === 'cod' ? 'Cash on Delivery' : 'UPI Payment (Verifying)'}`;
-document.getElementById('viewBillBtn').onclick = () => showBill(fullOrder);
-document.getElementById('orderModal').classList.add('open');
-const itemsLine = itemsArr.map(x => `${nameUnit(x)} x${x.qty}`).join(', ');
-const paymentDetailsLine = dbOrder.payment_method + ' - ' + payStatus + (txnId ? ' (TXN: ' + txnId + ')' : '');
-const deliveryInfoLine = (checkoutState.distanceKm ? checkoutState.distanceKm.toFixed(1) + ' km' : 'Unknown distance') +
-  (checkoutState.isDelhivery ? ', ' + (checkoutState.shippingMode === 'express' ? 'Delhivery Express' : checkoutState.shippingMode === 'free' ? 'Delhivery (Free — State Offer)' : 'Delhivery Surface') : ', Local Delivery') +
-  ', Exp: ' + (checkoutState.expectedDate || 'TBD');
-  fetch(`${SUPABASE_URL}/functions/v1/send-order-alert`, {
-method: 'POST',
-headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${SUPABASE_ANON_KEY}` },
-body: JSON.stringify({
-  billNo,
-  orderId: saved.id,
-  customerName: dbOrder.customer_name,
-  phone: dbOrder.customer_phone,
-  address: dbOrder.delivery_address + ' - ' + dbOrder.delivery_pincode,
-  items: itemsLine,
-  total: dbOrder.amount,
-  paymentDetails: paymentDetailsLine,
-  deliveryInfo: deliveryInfoLine
-})
-}).catch(e => console.error('Order alert failed:', e));
-  btn.textContent = 'Place Order'; btn.disabled = false;
+  document.getElementById('orderModalSub').innerHTML =
+    `Your order (Bill #${fullOrder.bill_no}) is confirmed.<br/>Expected Delivery: <strong>${fullOrder.expected_delivery_date || 'TBD'}</strong><br/>Payment: ${paymentLabel}`;
+  document.getElementById('viewBillBtn').onclick = () => showBill(fullOrder);
+  document.getElementById('orderModal').classList.add('open');
+  const deliveryInfoLine = (checkoutState.distanceKm ? checkoutState.distanceKm.toFixed(1) + ' km' : 'Unknown distance') +
+    (checkoutState.isDelhivery ? ', ' + (checkoutState.shippingMode === 'express' ? 'Delhivery Express' : checkoutState.shippingMode === 'free' ? 'Delhivery (Free — State Offer)' : 'Delhivery Surface') : ', Local Delivery') +
+    ', Exp: ' + (fullOrder.expected_delivery_date || 'TBD');
+  // Skipped for Razorpay orders: the verify-razorpay-payment / razorpay-webhook
+  // edge functions already send this alert server-side once, right after they
+  // insert the order (see payments.js) -- sending it again here would duplicate it.
+  if (fullOrder.payment_method !== 'Razorpay (UPI)') {
+    fetch(`${SUPABASE_URL}/functions/v1/send-order-alert`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${SUPABASE_ANON_KEY}` },
+      body: JSON.stringify({
+        billNo: fullOrder.bill_no,
+        orderId: fullOrder.id,
+        customerName: fullOrder.customer_name,
+        phone: fullOrder.customer_phone,
+        address: fullOrder.delivery_address + ' - ' + fullOrder.delivery_pincode,
+        items: fullOrder.items,
+        total: fullOrder.amount,
+        paymentDetails: paymentDetailsLine,
+        deliveryInfo: deliveryInfoLine
+      })
+    }).catch(e => console.error('Order alert failed:', e));
+  }
 }
 export async function generateUniqueBillNo() {
   for (let i = 0; i < 10; i++) {

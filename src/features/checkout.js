@@ -81,7 +81,8 @@ export function onAddressManualEdit() {
 export function goToCheckoutStep(step) {
   document.getElementById('chkStep1').style.display = step === 1 ? 'block' : 'none';
   document.getElementById('chkStepShipping').style.display = step === 'shipping' ? 'block' : 'none';
-  document.getElementById('chkStep2').style.display = step === 2 ? 'block' : 'none';
+  const payActions = document.getElementById('chkSummaryPayActions');
+  if (payActions) payActions.style.display = step === 2 ? 'flex' : 'none';
   if(step===1) updateCheckoutSummary(false);
 }
 export function buildAddressFromNominatim(data) {
@@ -347,17 +348,27 @@ export async function proceedToCheckoutStep2() {
 }
 export async function applyPaymentMethodVisibility() {
   await ensureBillNo();
-  const enableCod = store.content.enableCod !== false;
-  const enableUpi = store.content.enableUpi !== false;
-  document.getElementById('payMethodCOD').style.display = enableCod ? 'block' : 'none';
-  document.getElementById('payMethodUPI').style.display = enableUpi ? 'block' : 'none';
-  if (!enableCod && enableUpi) {
-    selectPaymentMethod('upi');
-  } else if (enableCod && !enableUpi) {
-    selectPaymentMethod('cod');
-  } else if (enableCod && enableUpi) {
-    selectPaymentMethod('cod');
+  const { enableCod, enableOnline } = getEnabledPaymentMethods();
+  const placeOrderBtn = document.getElementById('placeOrderBtn');
+  if (!enableCod && !enableOnline) {
+    // Nothing enabled at all -- admin misconfiguration. Surface it instead of
+    // silently letting checkout proceed with no way to pay.
+    placeOrderBtn.disabled = true;
+    showToast('No payment method is currently available. Please contact us.', 'error');
+  } else {
+    placeOrderBtn.disabled = false;
   }
+}
+// Reads the admin's payment settings. Razorpay (online) and the manual UPI QR
+// are mutually exclusive -- the admin panels enforce this at save time, but we
+// resolve defensively here too in case content was edited directly. Razorpay
+// wins if somehow both are set.
+function getEnabledPaymentMethods() {
+  const enableCod = store.content.enableCod !== false;
+  const enableRazorpay = store.content.enableRazorpay === true;
+  const enableUpi = !enableRazorpay && store.content.enableUpi !== false;
+  const enableOnline = enableRazorpay || enableUpi;
+  return { enableCod, enableRazorpay, enableUpi, enableOnline };
 }
 export function renderShippingModeOptions() {
   const opts = checkoutState.delhiveryOptions;
@@ -406,53 +417,102 @@ export function continueFromShipping() {
   goToCheckoutStep(2);
   applyPaymentMethodVisibility();
 }
-// ══════════ PAYMENT METHOD TOGGLE ══════════
-// ══════════ PAYMENT METHOD TOGGLE ══════════
-export function selectPaymentMethod(method) {
-  checkoutState.paymentMethod = method;
-  document.getElementById('payMethodCOD').classList.toggle('selected', method === 'cod');
-  document.getElementById('payMethodUPI').classList.toggle('selected', method === 'upi');
-  document.getElementById('upiTxnWrap').style.display = method === 'upi' ? 'block' : 'none';
-  if (method === 'upi') {
-    const upiId = store.content.upiId || 'gsroilmill@upi';
-    const upiName = store.content.upiName || 'GSR Oil Mill';
-    const amount = checkoutState.finalTotal;
-    const billNo = checkoutState.billNo || '';
-    const upiNote = billNo ? `Bill ${billNo}` : upiName;
-    // 1. Create the UPI Deep Link for GPay/PhonePe/Paytm — amount pre-filled, note set to Bill No
-    const upiLink = `upi://pay?pa=${upiId}&pn=${encodeURIComponent(upiName)}&am=${amount}&cu=INR&tn=${encodeURIComponent(upiNote)}${billNo ? `&tr=${encodeURIComponent(billNo)}` : ''}`;
-    // 2. Set up the UPI Details display
-    document.getElementById('upiIdDisplay').textContent = upiId;
-    document.getElementById('upiNameDisplay').textContent = upiName;
-        // 3. Clean white card with amount only — no pay button
-    document.getElementById('upiAmountDisplay').innerHTML = `
-      <div style="background:#fff; border:1.5px solid var(--border); border-radius:12px; padding:20px; text-align:center;">
-        <div style="font-size:12.5px; color:var(--muted); text-transform:uppercase; letter-spacing:1px; margin-bottom:6px;">Amount to Pay</div>
-        <div style="font-size:26px; font-weight:700; color:var(--text); margin-bottom:${billNo ? '6px' : '0'};">₹${amount}</div>
-        ${billNo ? `<div style="font-size:12px; color:var(--muted);">Order Ref: #${billNo}</div>` : ''}
-      </div>
-    `;
-    // 4. Generate the QR dynamically from the same upiLink (amount + bill no already encoded in it)
-    const qrImg = document.getElementById('upiQrDisplay');
-    const qrPlaceholder = document.getElementById('upiQrPlaceholder');
-    const dynamicQrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=440x440&data=${encodeURIComponent(upiLink)}`;
-    qrImg.src = dynamicQrUrl;
-    qrImg.style.display = 'block';
-    qrImg.style.cursor = 'zoom-in';
-    qrImg.onclick = () => openLightbox([dynamicQrUrl], 0, 'UPI QR Code');
-    if (qrPlaceholder) qrPlaceholder.style.display = 'none';
-    qrImg.onerror = () => {
-      // Fallback to the static uploaded QR if the generator is unreachable (amount won't be prefilled in this case)
-      if (store.content.upiQrUrl) {
-        const staticUrl = convertGDriveUrl(store.content.upiQrUrl);
-        qrImg.src = staticUrl;
-        qrImg.onclick = () => openLightbox([staticUrl], 0, 'UPI QR Code');
-      } else {
-        qrImg.style.display = 'none';
-        if (qrPlaceholder) qrPlaceholder.style.display = 'block';
-      }
-    };
+// ══════════ PLACE ORDER ROUTER ══════════
+// The single "Place Order" button decides where to send the customer based on
+// which payment methods the admin has enabled -- no separate payment-method
+// page is shown beforehand:
+//  - COD only            -> places the order directly (existing COD flow).
+//  - One online method only (Razorpay OR manual UPI), no COD -> goes straight
+//    into that method (Razorpay's own checkout, or our QR modal).
+//  - COD + an online method both enabled -> asks the customer to choose first
+//    via a small popup, then routes the same as above.
+// Routed via window.* (not a static import) to avoid a circular dependency
+// between checkout.js <-> orders.js/payments.js; both already expose
+// themselves on window for inline HTML onclick="" handlers.
+export function onConfirmPayment() {
+  const { enableCod, enableRazorpay, enableUpi, enableOnline } = getEnabledPaymentMethods();
+  if (enableCod && enableOnline) {
+    openPaymentChoiceModal();
+  } else if (enableRazorpay) {
+    checkoutState.paymentMethod = 'razorpay';
+    window.payWithRazorpay();
+  } else if (enableUpi) {
+    checkoutState.paymentMethod = 'upi';
+    openQrPaymentModal();
+  } else if (enableCod) {
+    checkoutState.paymentMethod = 'cod';
+    window.placeOrder();
+  } else {
+    showToast('No payment method is currently available. Please contact us.', 'error');
   }
+}
+// ══════════ COD vs ONLINE CHOICE POPUP ══════════
+export function openPaymentChoiceModal() {
+  document.getElementById('paymentChoiceModal').classList.add('open');
+}
+export function closePaymentChoiceModal() {
+  document.getElementById('paymentChoiceModal').classList.remove('open');
+}
+export function choosePayOnline() {
+  closePaymentChoiceModal();
+  const { enableRazorpay } = getEnabledPaymentMethods();
+  if (enableRazorpay) {
+    checkoutState.paymentMethod = 'razorpay';
+    window.payWithRazorpay();
+  } else {
+    checkoutState.paymentMethod = 'upi';
+    openQrPaymentModal();
+  }
+}
+export function chooseCod() {
+  closePaymentChoiceModal();
+  checkoutState.paymentMethod = 'cod';
+  window.placeOrder();
+}
+// ══════════ MANUAL UPI QR POPUP ══════════
+export function openQrPaymentModal() {
+  renderQrPaymentModal();
+  document.getElementById('qrPaymentModal').classList.add('open');
+}
+export function closeQrPaymentModal() {
+  document.getElementById('qrPaymentModal').classList.remove('open');
+}
+export function confirmQrOrder() {
+  closeQrPaymentModal();
+  window.placeOrder();
+}
+function renderQrPaymentModal() {
+  const upiId = store.content.upiId || 'gsroilmill@upi';
+  const upiName = store.content.upiName || 'GSR Oil Mill';
+  const amount = checkoutState.finalTotal;
+  const billNo = checkoutState.billNo || '';
+  const upiNote = billNo ? `Bill ${billNo}` : upiName;
+  // Create the UPI Deep Link for GPay/PhonePe/Paytm — amount pre-filled, note set to Bill No
+  const upiLink = `upi://pay?pa=${upiId}&pn=${encodeURIComponent(upiName)}&am=${amount}&cu=INR&tn=${encodeURIComponent(upiNote)}${billNo ? `&tr=${encodeURIComponent(billNo)}` : ''}`;
+  document.getElementById('qrUpiIdDisplay').textContent = upiId;
+  document.getElementById('qrAmountNote').textContent = billNo
+    ? `Total Amount: ₹${amount} · Order Ref #${billNo} · Pay to ${upiName}`
+    : `Total Amount: ₹${amount} · Pay to ${upiName}`;
+  // Generate the QR dynamically from the same upiLink (amount + bill no already encoded in it)
+  const qrImg = document.getElementById('qrPaymentImg');
+  const qrPlaceholder = document.getElementById('qrPaymentPlaceholder');
+  const dynamicQrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=440x440&data=${encodeURIComponent(upiLink)}`;
+  qrImg.src = dynamicQrUrl;
+  qrImg.style.display = 'block';
+  qrImg.style.cursor = 'zoom-in';
+  qrImg.onclick = () => openLightbox([dynamicQrUrl], 0, 'UPI QR Code');
+  if (qrPlaceholder) qrPlaceholder.style.display = 'none';
+  qrImg.onerror = () => {
+    // Fallback to the static uploaded QR if the generator is unreachable (amount won't be prefilled in this case)
+    if (store.content.upiQrUrl) {
+      const staticUrl = convertGDriveUrl(store.content.upiQrUrl);
+      qrImg.src = staticUrl;
+      qrImg.onclick = () => openLightbox([staticUrl], 0, 'UPI QR Code');
+    } else {
+      qrImg.style.display = 'none';
+      if (qrPlaceholder) qrPlaceholder.style.display = 'block';
+    }
+  };
 }
 export function openDeliveryPolicyModal() {
   document.getElementById('deliveryPolicyContent').innerHTML = buildDeliveryPolicyHtml();
@@ -543,15 +603,29 @@ window.goToCheckoutStep = goToCheckoutStep;
 
 window.onAddressManualEdit = onAddressManualEdit;
 
+window.onConfirmPayment = onConfirmPayment;
+
 window.openDeliveryPolicyModal = openDeliveryPolicyModal;
+
+window.openPaymentChoiceModal = openPaymentChoiceModal;
+
+window.closePaymentChoiceModal = closePaymentChoiceModal;
+
+window.choosePayOnline = choosePayOnline;
+
+window.chooseCod = chooseCod;
+
+window.openQrPaymentModal = openQrPaymentModal;
+
+window.closeQrPaymentModal = closeQrPaymentModal;
+
+window.confirmQrOrder = confirmQrOrder;
 
 window.proceedToCheckoutStep2 = proceedToCheckoutStep2;
 
 window.recenterMapPicker = recenterMapPicker;
 
 window.selectAddressType = selectAddressType;
-
-window.selectPaymentMethod = selectPaymentMethod;
 
 window.selectShippingMode = selectShippingMode;
 

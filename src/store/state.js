@@ -44,6 +44,15 @@ faqEyebrow:'Help Center', faqTitle:'Frequently Asked Questions', faqSubtitle:'An
     vpHeaderTitle:'🎁 Value Packs', vpHeaderSubtitle:'Save more with our specially curated bundle deals — bulk savings on pure wood pressed oils', vpBadge1:'💰 Best Value', vpBadge2:'🚚 Free Delivery', vpBadge3:'🌿 100% Pure',
     facebookUrl:'', instagramUrl:'', youtubeUrl:'',
 upiId:'gsroilmill@upi', upiName:'GSR Oil Mill', upiQrUrl:'',
+    // Online payment gateway toggle. Defaults to false (disabled) until the admin
+    // explicitly turns it on in the Razorpay Settings module. Mutually exclusive
+    // with enableUpi (manual QR) -- enforced server-side and in both admin editors.
+    enableRazorpay: false,
+    // Which payment methods to offer inside the Razorpay checkout widget.
+    // UPI ships enabled today; card/netbanking/wallet are placeholders for
+    // when those methods are actually activated on the Razorpay account --
+    // flipping these on here alone does NOT activate them on Razorpay's side.
+    razorpayMethods: { upi: true, card: false, netbanking: false, wallet: false },
 shopPincode:'641041',    logoUrl:'', logoText:'GSR Oil Mill', logoSubtitle:'Vadavalli · Since 1999',
     promoText:'Traditional Goodness Delivered Free Above ₹500 →',
     deliveryCharge:50, freeDeliveryAbove:499, shopLat: '11.0267', shopLng: '76.9200'
