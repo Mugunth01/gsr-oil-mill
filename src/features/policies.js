@@ -34,13 +34,28 @@ export function openPolicyPage(id, skipHistory) {
   }
 }
 
-// Used by the sign-up agreement line, so links survive policies being re-created in admin.
+// Sign-up agreement links: show the policy in a popup over the registration form,
+// so closing it (or pressing Back) keeps the customer on the form. Found by title so
+// links survive policies being re-created in admin.
 export function openPolicyByTitle(pattern) {
   const p = store.policies.find(x => x.active !== false && new RegExp(pattern, 'i').test(x.title || ''));
-  if (p) openPolicyPage(p.id);
+  if (!p) return;
+  document.getElementById('regPolicyTitle').textContent = p.title;
+  document.getElementById('regPolicyContent').innerHTML = (p.content||'').split('\n').filter(Boolean).map(line => `<p style="margin-bottom:12px;">${escHtml(line)}</p>`).join('');
+  document.getElementById('regPolicyContent').scrollTop = 0;
+  document.getElementById('regPolicyModal').classList.add('open');
+  history.pushState({regPolicyOpen:true}, '', location.href);
+}
+export function closeRegPolicyModal() {
+  if (history.state && history.state.regPolicyOpen) history.back();
+  else closeRegPolicyModalDirect();
+}
+export function closeRegPolicyModalDirect() {
+  document.getElementById('regPolicyModal').classList.remove('open');
 }
 
 // --- expose to window: referenced by inline HTML on*="" attributes (see migration notes) ---
 window.openPolicyByTitle = openPolicyByTitle;
+window.closeRegPolicyModal = closeRegPolicyModal;
 
 window.openPolicyPage = openPolicyPage;
