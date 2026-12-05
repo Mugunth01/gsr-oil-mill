@@ -19,7 +19,7 @@ import { initPayments } from './features/payments'; // side-effect import: regis
 import { applyDeliveryPolicyLinkVisibility, loadSlabs } from './features/delivery';
 import { applyFaqContent, loadFaqs, renderFaqAskBox, renderFaqPage, renderHomeFaqs } from './features/faqs';
 import { renderUserDash } from './features/orders';
-import { closeRegPolicyModalDirect, loadPolicies, openPolicyPage, renderFooterPolicyLinks } from './features/policies';
+import { loadPolicies, openPolicyPage, renderFooterPolicyLinks } from './features/policies';
 import { applyShopContent, applyVpContent, loadCategories, loadOffers, loadProducts, openProductPage, populateFilterBar, renderFooterCategories, renderHomeCategoryBlocks, renderShop, renderTopCategories, renderValuePacks, startSearchPlaceholderCycle } from './features/products';
 import { loadReviews, renderHomeReviews } from './features/reviews';
 import { EMAILJS_PUBLIC_KEY } from './config/env';
@@ -164,10 +164,6 @@ if (document.getElementById('lightboxOverlay').classList.contains('open')) {
 }
 if (document.getElementById('deliveryPolicyModal')?.classList.contains('open')) {
   closeDeliveryPolicyDirect();
-  return;
-}
-if (document.getElementById('regPolicyModal')?.classList.contains('open')) {
-  closeRegPolicyModalDirect();
   return;
 }
 if (document.getElementById('cartOverlay')?.classList.contains('open')) {
