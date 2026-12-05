@@ -108,12 +108,12 @@ export function renderMinOrderModalContent() {
   const footer = document.getElementById('minOrderFooter');
   
   if (shortfall > 0) {
-      msgEl.innerHTML = `Your delivery area requires a minimum order of <strong>₹${currentMinAmount}</strong>. Please add <strong>₹${shortfall}</strong> more to your cart to proceed.`;
+      msgEl.innerHTML = `Your delivery area requires a minimum order of <strong>₹${Number(currentMinAmount).toLocaleString('en-IN')}</strong>. Please add <strong>₹${Number(shortfall).toLocaleString('en-IN')}</strong> more to your cart to proceed.`;
       msgEl.style.background = 'var(--red-bg)';
       msgEl.style.borderColor = '#EFBBBB';
       msgEl.style.color = 'var(--text)';
       footer.innerHTML = `<button class="btn-outline" style="width:100%; padding:12px; font-weight:600;" onclick="handleKeepShopping()">Keep Shopping</button>
-        <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);">
+        <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);text-align:left;width:100%;">
           <p style="font-size:13px;color:var(--text2);margin:0 0 4px;">Need a smaller order delivered? Ask us and we'll try to help.</p>
           ${contactButtonsHtml(`Hi GSR Oil Mill, my order is ₹${subtotal}, below the ₹${currentMinAmount} minimum for my area. Can you still deliver?`)}
         </div>`;
