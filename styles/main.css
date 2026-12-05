@@ -817,3 +817,8 @@ footer{background:var(--bg);color:var(--text);padding:56px 24px 28px;border-top:
 .contact-btn.call:hover{background:#EEF4FB;}
 .contact-btn:focus-visible{outline:2px solid var(--gold2);outline-offset:2px;}
 @media (max-width:480px){.di-head{flex-direction:column;gap:6px;}.di-free{align-self:flex-start;}.contact-btn{flex:1;justify-content:center;}}
+.di-min{margin-top:8px;font-size:12.5px;color:var(--text2);display:flex;flex-direction:column;gap:2px;}
+.di-min-ask{color:var(--muted);}
+.di-link{font-weight:600;text-decoration:underline;text-underline-offset:2px;}
+.di-link.wa{color:#128C4A;}
+.di-link.call{color:#1F5FA8;}

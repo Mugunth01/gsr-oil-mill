@@ -48,6 +48,14 @@ export function contactButtonsHtml(message) {
     <a class="contact-btn call" href="tel:+${digits}" aria-label="Call ${escHtml(phone)}">${callIcon}Call us</a>
   </div>`;
 }
+export function contactLinksHtml(message) {
+  const phone = ((store.content.branches || [])[0] || {}).phone || '+91 97865 65117';
+  let digits = phone.replace(/\D/g, '');
+  if (digits.length === 11 && digits.startsWith('0')) digits = digits.slice(1);
+  if (digits.length === 10) digits = '91' + digits;
+  const text = encodeURIComponent(message || 'Hi GSR Oil Mill, I have a question about delivery to my area.');
+  return `<a class="di-link wa" href="https://wa.me/${digits}?text=${text}" target="_blank" rel="noopener">WhatsApp</a> or <a class="di-link call" href="tel:+${digits}" aria-label="Call ${escHtml(phone)}">call us</a>`;
+}
 // NEW MASTER CALCULATION LOGIC
 // NEW MASTER CALCULATION LOGIC
 export function calculateCheckoutCosts(subtotal, distanceKm, delhiveryCharge) {
@@ -171,10 +179,10 @@ export function buildDeliveryPolicyHtml() {
     state: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg>',
     truck: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 4h14v12H1zM15 9h4l4 4v3h-8z"/><circle cx="5.5" cy="18.5" r="2"/><circle cx="18.5" cy="18.5" r="2"/></svg>'
   };
-  const row = (ic, title, sub, freeText, details) => `<div class="di-row">
+  const row = (ic, title, sub, freeText, details, extra = '') => `<div class="di-row">
     <div class="di-icon">${ic}</div>
     <div class="di-body">
-      <div class="di-head"><div><div class="di-title">${title}</div><div class="di-sub">${sub}</div></div><div class="di-free">${freeText}</div></div>
+      <div class="di-head"><div><div class="di-title">${title}</div><div class="di-sub">${sub}</div></div><div class="di-free">${freeText}</div></div>${extra}
       <details class="di-more">${more}<div class="di-detail">${details}</div></details>
     </div>
   </div>`;
@@ -191,9 +199,15 @@ export function buildDeliveryPolicyHtml() {
       return `<tr><td>${s.min_km}–${s.max_km} km</td><td>${inr(s.charge)}</td><td>${s.min_order_amount ? inr(s.min_order_amount) : 'None'}</td>${showDays ? `<td>${days} day${days==1?'':'s'}</td>` : ''}</tr>`;
     }).join('')}</tbody></table>`;
   }
-  localDetail += `<p>Below the free-delivery amount, the delivery charge for your distance applies. If your order is below the minimum order for your distance, WhatsApp or call us and we'll try to arrange delivery.</p>`;
+  localDetail += `<p>Below the free-delivery amount, the delivery charge for your distance applies.</p>`;
   let html = `<p class="di-lead">Delivery is free once your order reaches the amount for your area. Below that, a delivery charge applies, shown at checkout before you pay.</p><div class="di-list">`;
-  html += row(icon.near, 'Nearby orders', `Delivered by our team, ${km}`, `Free from <strong>${inr(freeAbove)}</strong>`, localDetail);
+  const mins = [...new Set(slabs.map(sl => Number(sl.min_order_amount) || 0))].filter(m => m > 0);
+  let minExtra = '';
+  if (mins.length) {
+    const minText = mins.length === 1 ? `Minimum order <strong>${inr(mins[0])}</strong>` : `Minimum order <strong>${inr(Math.min(...mins))}–${inr(Math.max(...mins))}</strong>, by distance`;
+    minExtra = `<div class="di-min"><span>${minText}</span><span class="di-min-ask">Smaller order or any queries? ${contactLinksHtml(`Hi GSR Oil Mill, I'm nearby. Can you deliver an order below ${inr(Math.min(...mins))}?`)}</span></div>`;
+  }
+  html += row(icon.near, 'Nearby orders', `Delivered by our team, ${km}`, `Free from <strong>${inr(freeAbove)}</strong>`, localDetail, minExtra);
 
   if (delhiveryEnabled) {
     // 2. States with their own amount
@@ -212,7 +226,6 @@ export function buildDeliveryPolicyHtml() {
   }
   html += `</div>
   <div class="di-help">
-    <p>To see your exact charge and delivery date, enter your pincode on any product page or at checkout.</p>
     <p class="di-help-q">Questions about delivery to your area?</p>
     ${contactButtonsHtml()}
   </div>`;
