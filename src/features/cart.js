@@ -79,10 +79,16 @@ return `<div class="cart-item-row"><div class="cart-item-img">${img}</div><div c
   const activeStates = (store.content.delhiveryFreeStates || []).filter(s => s.active !== false).map(s => Number(s.minAmount) || 0);
   const defaultAmt = getDefaultCourierFreeAmount();
   const amounts = [freeAbove, ...(store.content.delhiveryEnabled ? [...activeStates, ...(defaultAmt > 0 ? [defaultAmt] : [])] : [])].filter(a => a > 0);
-  const lowest = amounts.length ? Math.min(...amounts) : freeAbove;
-  const highest = amounts.length ? Math.max(...amounts) : freeAbove;
+  const fmt = a => '₹' + Number(a).toLocaleString('en-IN');
   const rulesLink = `<a onclick="openDeliveryPolicyModal()" style="text-decoration:underline;cursor:pointer;">See delivery rules</a>`;
-  document.getElementById('cartDrawerNotice').innerHTML = subtotal >= highest ? `🎉 Free delivery on this order` : `Free delivery from ₹${lowest.toLocaleString('en-IN')}, depending on your area. ${rulesLink}`;
+  // Free everywhere only if the order clears every rule and no area is excluded (default 0 = no free courier delivery).
+  const freeEverywhere = amounts.length && subtotal >= Math.max(...amounts) && (!store.content.delhiveryEnabled || defaultAmt > 0);
+  const parts = [`${fmt(freeAbove)}+ nearby`];
+  if (store.content.delhiveryEnabled) {
+    if (activeStates.length) parts.push(`${fmt(Math.min(...activeStates))}+ ${activeStates.length === 1 ? (store.content.delhiveryFreeStates || []).find(s => s.active !== false).state : 'in listed states'}`);
+    if (defaultAmt > 0) parts.push(`${fmt(defaultAmt)}+ other states`);
+  }
+  document.getElementById('cartDrawerNotice').innerHTML = freeEverywhere ? `🎉 Free delivery on this order` : `Free delivery: ${parts.join(', ')}. ${rulesLink}`;
   document.getElementById('cartDrawerSubtotal').textContent = `₹${subtotal}`;
 }
 export let currentMinAmount = 0;

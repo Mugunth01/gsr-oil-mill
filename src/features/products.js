@@ -222,7 +222,7 @@ export function calcOfferPrice(product) {
   
   const val = offer.value ?? offer.discount_value; 
   const discounted = (offer.type === 'percent' || offer.type === 'percentage') 
-    ? Math.ceil(basePrice * (1 - val/100)) 
+    ? Math.ceil(Math.round(basePrice * (100 - val)) / 100) 
     : Math.max(basePrice - val, 0); 
     
   return {price: discounted, originalPrice: basePrice, offer}; 
@@ -491,7 +491,7 @@ export function setPdpMainImage(idx, manual = true) {
 export async function checkPdpPincode() {
   const pin = document.getElementById('pdp-pincode-input').value.trim();
   const resEl = document.getElementById('pdp-pincode-result');
-  if (pin.length !== 6) {
+  if (!/^\d{6}$/.test(pin)) {
     resEl.className = 'pdp-pincode-result error';
     resEl.innerHTML = '❌ Please enter a valid 6-digit pincode.';
     resEl.style.display = 'flex';
@@ -534,7 +534,7 @@ export async function checkPdpPincode() {
     deliveryDate = tat.data?.expectedDeliveryDate || null;
     const charge = rate.data?.charge;
     if (charge != null) chargeLine = `Courier charge: <strong>₹${Math.ceil(charge)}</strong> for ${pdpSelectedQty || 1} × this item. Final charge at checkout is based on your full cart weight.`;
-    const stateName = STATE_CODE_NAMES[svc.data?.state] || '';
+    const stateName = STATE_CODE_NAMES[svc.data?.state] || svc.data?.state || '';
     const rule = getCourierFreeRule(stateName);
     if (rule) chargeLine += `<br/>Free delivery on orders of <strong>₹${rule.amount.toLocaleString('en-IN')}</strong> or more${rule.listed ? ` to ${rule.state}` : ''}.`;
   } else {
@@ -564,8 +564,10 @@ export async function checkPdpPincode() {
       noticeHtml += `
         <div style="display: flex; align-items: center; gap: 8px; color: var(--text2); margin-top: 4px; padding-top: 8px; border-top: 1px dashed var(--border2);">
           <span style="font-size:16px;">ℹ️</span>
-          <span style="font-size: 12.5px; font-weight: 500;">Minimum order for your area: ₹${minAmt}. For a smaller order, ask us:</span>
-        </div>${contactButtonsHtml(`Hi GSR Oil Mill, I'm at pincode ${pin}. Can you deliver an order below ₹${minAmt}?`)}`;
+          <span style="font-size: 12.5px; font-weight: 500;">Minimum order for your area: ₹${minAmt.toLocaleString('en-IN')}</span>
+        </div>`;
+      const cartTotal = store.cart.reduce((sum, i) => sum + (i.effectivePrice * i.qty), 0);
+      if (cartTotal < minAmt) noticeHtml += `<div style="font-size:12.5px;color:var(--text2);margin-top:2px;">Need a smaller order delivered? Ask us:</div>${contactButtonsHtml(`Hi GSR Oil Mill, I'm at pincode ${pin}. Can you deliver an order below ₹${minAmt}?`)}`;
     }
   }
   noticeHtml += `</div>`;

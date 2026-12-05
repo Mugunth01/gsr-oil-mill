@@ -1,7 +1,7 @@
 // Address steps, map picker, shipping mode, payment method selection (AS-IS), delivery policy modal.
 
 import { closeCart, showMinOrderModal } from './cart';
-import { buildDeliveryPolicyHtml, calculateCheckoutCosts, contactButtonsHtml, formatDeliveryDateStr, getCourierFreeRule, getDeliveryDays, getPincodeDistance } from './delivery';
+import { STATE_CODE_NAMES, buildDeliveryPolicyHtml, calculateCheckoutCosts, contactButtonsHtml, formatDeliveryDateStr, getCourierFreeRule, getDeliveryDays, getPincodeDistance } from './delivery';
 import { ensureBillNo } from './orders';
 import { dbUpdate } from '../lib/api';
 import { sb } from '../lib/supabaseClient';
@@ -226,7 +226,7 @@ export async function proceedToCheckoutStep2() {
   if (!addr1)           { showToast('Address Line 1 is required', 'error'); return; }
   if (!city)            { showToast('City is required', 'error'); return; }
   if (!state)           { showToast('State is required', 'error'); return; }
-  if (pin.length !== 6) { showToast('Valid 6-digit pincode is required', 'error'); return; }
+  if (!/^\d{6}$/.test(pin)) { showToast('Valid 6-digit pincode is required', 'error'); return; }
   const btn = document.querySelector('#chkStep1 .btn-primary');
   btn.textContent = 'Calculating...'; btn.disabled = true;
   const fullAddr = [addr1, addr2, city, state, pin].filter(Boolean).join(', ');
@@ -250,8 +250,19 @@ export async function proceedToCheckoutStep2() {
   checkoutState.isDelhivery = useDelhivery;
   checkoutState.freeStateApplied = false;
   if (useDelhivery) {
-    // Listed state -> its own amount; any other state -> the default amount (see getCourierFreeRule).
-    const freeRule = getCourierFreeRule(state);
+    // 1) Can Delhivery deliver here at all? Checked before any free-delivery rule, so a free
+    //    order can never go through to an unserviceable pincode.
+    let svcRes = null;
+    try { svcRes = await sb.functions.invoke('delhivery-pincode', { body: { pincode: pin } }); } catch (e) { console.error(e); }
+    if (svcRes?.data && svcRes.data.serviceable === false) {
+      showDeliveryHelp('We can\'t ship to this pincode yet', `Our courier partner doesn't deliver to <strong>${pin}</strong> yet. WhatsApp or call us and we'll try to arrange delivery another way.`, `Hi GSR Oil Mill, I'd like to order but my pincode ${pin} isn't serviceable. Can you help?`);
+      btn.textContent = 'Calculate Shipping →'; btn.disabled = false;
+      return;
+    }
+    // 2) Free-delivery rule: listed state -> its own amount; any other state -> the default amount.
+    //    State comes from Delhivery's pincode data (reliable), falling back to the address form.
+    const courierState = STATE_CODE_NAMES[svcRes?.data?.state] || state;
+    const freeRule = getCourierFreeRule(courierState);
     const freeOffer = freeRule && checkoutState.subtotal >= freeRule.amount ? freeRule : null;
     checkoutState.freeDeliveryShortfall = (!freeOffer && freeRule) ? Math.max(0, freeRule.amount - checkoutState.subtotal) : 0;
     if (freeOffer) {
@@ -274,18 +285,12 @@ export async function proceedToCheckoutStep2() {
     }
     const weightGrams = checkoutState.cartSnapshot.reduce((sum, item) => sum + ((item.weight_grams || 0) * item.qty), 0) || 500;
     try {
-      const [svcRes, surfaceRateRes, expressRateRes, surfaceTatRes, expressTatRes] = await Promise.all([
-        sb.functions.invoke('delhivery-pincode', { body: { pincode: pin } }),
+      const [surfaceRateRes, expressRateRes, surfaceTatRes, expressTatRes] = await Promise.all([
         sb.functions.invoke('delhivery-rate', { body: { toPincode: pin, weightGrams, officePincode: shopPincode, paymentMode: 'Pre-paid', mode: 'S' } }),
         sb.functions.invoke('delhivery-rate', { body: { toPincode: pin, weightGrams, officePincode: shopPincode, paymentMode: 'Pre-paid', mode: 'E' } }),
         sb.functions.invoke('delhivery-tat', { body: { originPincode: shopPincode, destinationPincode: pin, mode: 'S' } }),
         sb.functions.invoke('delhivery-tat', { body: { originPincode: shopPincode, destinationPincode: pin, mode: 'E' } })
       ]);
-      if (svcRes.data && svcRes.data.serviceable === false) {
-        showDeliveryHelp('We can\'t ship to this pincode yet', `Our courier partner doesn't deliver to <strong>${pin}</strong> yet. WhatsApp or call us and we'll try to arrange delivery another way.`, `Hi GSR Oil Mill, I'd like to order but my pincode ${pin} isn't serviceable. Can you help?`);
-        btn.textContent = 'Calculate Shipping →'; btn.disabled = false;
-        return;
-      }
       // Whole rupees only: round the courier charge up to the next rupee.
       const surfaceCharge = surfaceRateRes.data?.charge != null ? Math.ceil(surfaceRateRes.data.charge) : null;
       const expressCharge = expressRateRes.data?.charge != null ? Math.ceil(expressRateRes.data.charge) : null;
@@ -568,7 +573,7 @@ document.getElementById('chkSummaryItems').innerHTML = checkoutState.cartSnapsho
       checkoutState.baseDelivery === 0 ? 'FREE' : `₹${checkoutState.baseDelivery}`;
        const delhiveryNoteEl = document.getElementById('chkSumDelhiveryNote');
     if (delhiveryNoteEl) {
-      if (checkoutState.freeStateApplied) { delhiveryNoteEl.style.display = 'block'; delhiveryNoteEl.style.color = 'var(--green)'; delhiveryNoteEl.textContent = '🎉 Free delivery unlocked for your state!'; }
+      if (checkoutState.freeStateApplied) { delhiveryNoteEl.style.display = 'block'; delhiveryNoteEl.style.color = 'var(--green)'; delhiveryNoteEl.textContent = '🎉 Free delivery on this order!'; }
       else if (checkoutState.isDelhivery) { delhiveryNoteEl.style.display = 'block'; delhiveryNoteEl.style.color = 'var(--muted)'; delhiveryNoteEl.textContent = 'ℹ️ Shipped by our courier partner, Delhivery. Charge includes GST.'; }
       else { delhiveryNoteEl.style.display = 'none'; }
     }
