@@ -34,6 +34,13 @@ export function openPolicyPage(id, skipHistory) {
   }
 }
 
+// Used by the sign-up agreement line, so links survive policies being re-created in admin.
+export function openPolicyByTitle(pattern) {
+  const p = store.policies.find(x => x.active !== false && new RegExp(pattern, 'i').test(x.title || ''));
+  if (p) openPolicyPage(p.id);
+}
+
 // --- expose to window: referenced by inline HTML on*="" attributes (see migration notes) ---
+window.openPolicyByTitle = openPolicyByTitle;
 
 window.openPolicyPage = openPolicyPage;
