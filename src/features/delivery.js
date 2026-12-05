@@ -201,12 +201,14 @@ export function buildDeliveryPolicyHtml() {
   }
   localDetail += `<p>Below the free-delivery amount, the delivery charge for your distance applies.</p>`;
   let html = `<p class="di-lead">Delivery is free once your order reaches the amount for your area. Below that, a delivery charge applies, shown at checkout before you pay.</p><div class="di-list">`;
-  const mins = [...new Set(slabs.map(sl => Number(sl.min_order_amount) || 0))].filter(m => m > 0);
-  let minExtra = '';
-  if (mins.length) {
-    const minText = mins.length === 1 ? `Minimum order <strong>${inr(mins[0])}</strong>` : `Minimum order <strong>${inr(Math.min(...mins))}–${inr(Math.max(...mins))}</strong>, by distance`;
-    minExtra = `<div class="di-min"><span>${minText}</span><span class="di-min-ask">Smaller order or any queries? ${contactLinksHtml(`Hi GSR Oil Mill, I'm nearby. Can you deliver an order below ${inr(Math.min(...mins))}?`)}</span></div>`;
-  }
+  // Minimum order: one figure only if every distance band shares it; otherwise point to the table.
+  const allMins = slabs.map(sl => Number(sl.min_order_amount) || 0);
+  const posMins = allMins.filter(m => m > 0);
+  let minText = '';
+  if (posMins.length && posMins.length === allMins.length && new Set(posMins).size === 1) minText = `Minimum order <strong>${inr(posMins[0])}</strong>`;
+  else if (posMins.length) minText = `Minimum order depends on distance, up to <strong>${inr(Math.max(...posMins))}</strong>. See View more.`;
+  const askMsg = posMins.length ? `Hi GSR Oil Mill, I'm nearby. Can you deliver an order below the minimum?` : `Hi GSR Oil Mill, I have a question about nearby delivery.`;
+  const minExtra = `<div class="di-min">${minText ? `<span>${minText}</span>` : ''}<span class="di-min-ask">${posMins.length ? 'Smaller order or any queries?' : 'Any queries?'} ${contactLinksHtml(askMsg)}</span></div>`;
   html += row(icon.near, 'Nearby orders', `Delivered by our team, ${km}`, `Free from <strong>${inr(freeAbove)}</strong>`, localDetail, minExtra);
 
   if (delhiveryEnabled) {
