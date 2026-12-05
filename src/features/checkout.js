@@ -259,9 +259,15 @@ export async function proceedToCheckoutStep2() {
       btn.textContent = 'Calculate Shipping →'; btn.disabled = false;
       return;
     }
+    if (!svcRes || svcRes.error || !svcRes.data) {
+      // Couldn't confirm delivery: stop rather than risk a paid order we can't ship.
+      showDeliveryHelp('Couldn\'t confirm delivery', `We couldn't check delivery to pincode <strong>${pin}</strong> right now. Please try again in a minute, or WhatsApp or call us to place your order.`, `Hi GSR Oil Mill, I couldn't confirm delivery to pincode ${pin}. Can you help?`);
+      btn.textContent = 'Calculate Shipping →'; btn.disabled = false;
+      return;
+    }
     // 2) Free-delivery rule: listed state -> its own amount; any other state -> the default amount.
     //    State comes from Delhivery's pincode data (reliable), falling back to the address form.
-    const courierState = STATE_CODE_NAMES[svcRes?.data?.state] || state;
+    const courierState = STATE_CODE_NAMES[svcRes.data.state] || svcRes.data.state || state;
     const freeRule = getCourierFreeRule(courierState);
     const freeOffer = freeRule && checkoutState.subtotal >= freeRule.amount ? freeRule : null;
     checkoutState.freeDeliveryShortfall = (!freeOffer && freeRule) ? Math.max(0, freeRule.amount - checkoutState.subtotal) : 0;

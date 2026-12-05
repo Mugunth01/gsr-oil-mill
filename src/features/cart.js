@@ -5,7 +5,7 @@ import { calcOfferPrice, filterProducts, getProductImages } from './products';
 import { contactButtonsHtml, getDefaultCourierFreeAmount } from './delivery';
 import { showPage } from '../main';
 import { checkoutState, store } from '../store/state';
-import { convertGDriveUrl, nameUnit, showToast } from '../ui/helpers';
+import { convertGDriveUrl, escHtml, nameUnit, showToast } from '../ui/helpers';
 
 
 
@@ -85,7 +85,11 @@ return `<div class="cart-item-row"><div class="cart-item-img">${img}</div><div c
   const freeEverywhere = amounts.length && subtotal >= Math.max(...amounts) && (!store.content.delhiveryEnabled || defaultAmt > 0);
   const parts = [`${fmt(freeAbove)}+ nearby`];
   if (store.content.delhiveryEnabled) {
-    if (activeStates.length) parts.push(`${fmt(Math.min(...activeStates))}+ ${activeStates.length === 1 ? (store.content.delhiveryFreeStates || []).find(s => s.active !== false).state : 'in listed states'}`);
+    if (activeStates.length) {
+      const where = activeStates.length === 1 ? escHtml((store.content.delhiveryFreeStates || []).find(s => s.active !== false).state) : 'in listed states';
+      const low = Math.min(...activeStates);
+      parts.push(low > 0 ? `${fmt(low)}+ ${where}` : `always free ${where}`);
+    }
     if (defaultAmt > 0) parts.push(`${fmt(defaultAmt)}+ other states`);
   }
   document.getElementById('cartDrawerNotice').innerHTML = freeEverywhere ? `🎉 Free delivery on this order` : `Free delivery: ${parts.join(', ')}. ${rulesLink}`;
