@@ -1569,6 +1569,16 @@ Priya S | 4 | Good product, packaging could be better"></textarea>
     <div id="deliveryPolicyContent"></div>
   </div>
 </div>
+<div class="modal-overlay" id="regPolicyModal" onclick="if(event.target===this)closeRegPolicyModal()">
+  <div class="modal" style="max-width:640px;max-height:85vh;display:flex;flex-direction:column;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <h3 style="margin:0;" id="regPolicyTitle"></h3>
+      <button class="btn-cancel" style="padding:4px 10px;" onclick="closeRegPolicyModal()">✕</button>
+    </div>
+    <div id="regPolicyContent" style="overflow-y:auto;font-size:13.5px;line-height:1.7;color:var(--text2);padding-right:6px;"></div>
+    <button class="btn-primary" style="width:100%;padding:12px;margin-top:14px;" onclick="closeRegPolicyModal()">Back to Registration</button>
+  </div>
+</div>
 <div class="modal-overlay" id="faqAskModal">
   <div class="modal" style="max-width:440px;text-align:center;">
   <h3>Question Received</h3>
