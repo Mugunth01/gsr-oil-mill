@@ -2,7 +2,7 @@
 
 import { addToCart } from './cart';
 import { startCheckout } from './checkout';
-import { formatDeliveryDateStr, getDeliveryDays, getPincodeDistance } from './delivery';
+import { STATE_CODE_NAMES, contactButtonsHtml, formatDeliveryDateStr, getCourierFreeRule, getDeliveryDays, getPincodeDistance } from './delivery';
 import { sb } from '../lib/supabaseClient';
 import { loadOrders } from './orders';
 import { dbGet } from '../lib/api';
@@ -222,7 +222,7 @@ export function calcOfferPrice(product) {
   
   const val = offer.value ?? offer.discount_value; 
   const discounted = (offer.type === 'percent' || offer.type === 'percentage') 
-    ? Math.round(basePrice * (1 - val/100)) 
+    ? Math.ceil(basePrice * (1 - val/100)) 
     : Math.max(basePrice - val, 0); 
     
   return {price: discounted, originalPrice: basePrice, offer}; 
@@ -323,14 +323,14 @@ const {price, originalPrice, offer} = calcOfferPrice(p);
 const totalOfferPrice = price * pdpSelectedQty;
 let priceHtml = `<div style="display:flex; align-items:center; gap:12px; width:100%;">`;
 if (offer) {
-  priceHtml += `<span class="pdp-price-original">Rs. ${originalPrice.toFixed(2)}</span> <span>Rs. ${price.toFixed(2)}</span> <span class="pdp-price-offer-badge">Sale</span>`;
+  priceHtml += `<span class="pdp-price-original">Rs. ${Math.ceil(originalPrice)}</span> <span>Rs. ${Math.ceil(price)}</span> <span class="pdp-price-offer-badge">Sale</span>`;
 } else {
-  priceHtml += `<span>Rs. ${price.toFixed(2)}</span>`;
+  priceHtml += `<span>Rs. ${Math.ceil(price)}</span>`;
 }
 priceHtml += `</div>`;
 if (pdpSelectedQty > 1) {
   priceHtml += `<div style="font-size:15px; color:var(--muted); margin-top:8px; width:100%; border-top:1px dashed var(--border); padding-top:8px;">
-    Total Price: <strong style="color:var(--gold3); font-size:18px;">Rs. ${totalOfferPrice.toFixed(2)}</strong>
+    Total Price: <strong style="color:var(--gold3); font-size:18px;">Rs. ${Math.ceil(totalOfferPrice)}</strong>
   </div>`;
 }
 const container = document.getElementById('pdp-price');
@@ -509,7 +509,8 @@ export async function checkPdpPincode() {
   const isDelhivery = delhiveryEnabled && (!distResult || distResult.km > threshold);
   if (!distResult && !isDelhivery) {
     resEl.className = 'pdp-pincode-result error';
-    resEl.innerHTML = '❌ Could not verify delivery for this pincode.';
+    resEl.style.display = 'block';
+    resEl.innerHTML = `❌ We couldn't check delivery for this pincode. WhatsApp or call us to confirm.${contactButtonsHtml(`Hi GSR Oil Mill, do you deliver to pincode ${pin}?`)}`;
     return;
   }
   let days = distResult ? getDeliveryDays(distResult.km) : 1;
@@ -525,18 +526,22 @@ export async function checkPdpPincode() {
     ]);
     if (svc.data && svc.data.serviceable === false) {
       resEl.className = 'pdp-pincode-result error';
-      resEl.innerHTML = '❌ Sorry, our courier partner does not deliver to this pincode yet. Please WhatsApp us to arrange delivery.';
+      resEl.style.display = 'block';
+      resEl.innerHTML = `❌ Our courier partner doesn't deliver to ${pin} yet. WhatsApp or call us and we'll try to arrange delivery.${contactButtonsHtml(`Hi GSR Oil Mill, my pincode ${pin} isn't serviceable. Can you help me order?`)}`;
       return;
     }
     if (tat.data?.tatDays != null) days = tat.data.tatDays + 1;
     deliveryDate = tat.data?.expectedDeliveryDate || null;
     const charge = rate.data?.charge;
-    if (charge != null) chargeLine = `Courier charge: <strong>₹${Math.round(charge)}</strong> for ${pdpSelectedQty || 1} × this item. Final charge at checkout is based on your full cart weight.`;
+    if (charge != null) chargeLine = `Courier charge: <strong>₹${Math.ceil(charge)}</strong> for ${pdpSelectedQty || 1} × this item. Final charge at checkout is based on your full cart weight.`;
+    const stateName = STATE_CODE_NAMES[svc.data?.state] || '';
+    const rule = getCourierFreeRule(stateName);
+    if (rule) chargeLine += `<br/>Free delivery on orders of <strong>₹${rule.amount.toLocaleString('en-IN')}</strong> or more${rule.listed ? ` to ${rule.state}` : ''}.`;
   } else {
     const slabs = store.deliverySlabs.filter(s => s.active !== false).sort((a,b) => a.max_km - b.max_km);
     const slab = slabs.find(s => distResult.km <= s.max_km) || slabs[slabs.length - 1];
     const freeAbove = store.content.freeDeliveryAbove ?? 699;
-    if (slab) chargeLine = `Delivery charge: <strong>₹${slab.charge}</strong> (free on orders of ₹${freeAbove} or more).`;
+    if (slab) chargeLine = `Delivery charge: <strong>₹${slab.charge}</strong>. Free on orders of <strong>₹${Number(freeAbove).toLocaleString('en-IN')}</strong> or more.`;
   }
   const dateStr = formatDeliveryDateStr(deliveryDate, days);
   let noticeHtml = `
@@ -559,8 +564,8 @@ export async function checkPdpPincode() {
       noticeHtml += `
         <div style="display: flex; align-items: center; gap: 8px; color: var(--text2); margin-top: 4px; padding-top: 8px; border-top: 1px dashed var(--border2);">
           <span style="font-size:16px;">ℹ️</span>
-          <span style="font-size: 12.5px; font-weight: 500;">Minimum order for your area: ₹${minAmt}</span>
-        </div>`;
+          <span style="font-size: 12.5px; font-weight: 500;">Minimum order for your area: ₹${minAmt}. For a smaller order, ask us:</span>
+        </div>${contactButtonsHtml(`Hi GSR Oil Mill, I'm at pincode ${pin}. Can you deliver an order below ₹${minAmt}?`)}`;
     }
   }
   noticeHtml += `</div>`;

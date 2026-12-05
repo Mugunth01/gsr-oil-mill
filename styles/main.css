@@ -780,3 +780,40 @@ footer{background:var(--bg);color:var(--text);padding:56px 24px 28px;border-top:
 /* Relocated from an inline <style> tag that sat inside the min-order-shortfall
    modal markup in the original single-file app (kept verbatim, just moved here). */
 #minOrderSuggestions::-webkit-scrollbar { display: none; }
+/* ── Delivery Instructions popup ── */
+.di-lead{font-size:13.5px;color:var(--text2);line-height:1.55;margin:4px 0 14px;}
+.di-list{border-top:1px solid var(--border);}
+.di-row{display:flex;gap:12px;padding:14px 0;border-bottom:1px solid var(--border);}
+.di-icon{flex:0 0 34px;height:34px;border-radius:50%;background:var(--gold-light);display:flex;align-items:center;justify-content:center;}
+.di-icon svg{width:17px;height:17px;fill:none;stroke:var(--gold3);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
+.di-body{flex:1;min-width:0;}
+.di-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;}
+.di-title{font-weight:600;font-size:14.5px;color:var(--text);line-height:1.35;}
+.di-sub{font-size:12.5px;color:var(--muted);margin-top:2px;}
+.di-free{flex:0 0 auto;text-align:right;font-size:12.5px;color:var(--green);background:var(--green-bg);border-radius:6px;padding:5px 9px;white-space:nowrap;}
+.di-free strong{font-size:14px;}
+.di-more{margin-top:6px;}
+.di-more summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:4px;font-size:12.5px;font-weight:600;color:var(--gold2);padding:2px 0;}
+.di-more summary::-webkit-details-marker{display:none;}
+.di-more summary::after{content:'';width:6px;height:6px;border-right:1.6px solid currentColor;border-bottom:1.6px solid currentColor;transform:rotate(45deg) translateY(-2px);transition:transform .2s ease;}
+.di-more[open] summary::after{transform:rotate(-135deg) translateY(-1px);}
+.di-more summary:focus-visible{outline:2px solid var(--gold2);outline-offset:2px;border-radius:3px;}
+.di-more .di-more-close,.di-more[open] .di-more-open{display:none;}
+.di-more[open] .di-more-close{display:inline;}
+.di-detail{margin-top:8px;font-size:12.5px;color:var(--text2);line-height:1.55;}
+.di-detail p{margin:0 0 6px;}
+.di-table{width:100%;border-collapse:collapse;margin:2px 0 8px;font-size:12.5px;}
+.di-table th{text-align:left;font-weight:500;color:var(--muted);padding:5px 6px 5px 0;border-bottom:1px solid var(--border);}
+.di-table td{padding:5px 6px 5px 0;border-bottom:1px solid var(--bg3);}
+.di-help{margin-top:14px;font-size:12.5px;color:var(--muted);line-height:1.5;}
+.di-help p{margin:0 0 6px;}
+.di-help .di-help-q{color:var(--text2);font-weight:600;margin-top:10px;}
+/* WhatsApp / Call enquiry buttons */
+.contact-btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;}
+.contact-btn{display:inline-flex;align-items:center;gap:7px;padding:9px 14px;border-radius:8px;font-size:13px;font-weight:600;line-height:1;text-decoration:none;}
+.contact-btn.wa{background:#25D366;color:#fff;}
+.contact-btn.wa:hover{background:#1EBE5B;}
+.contact-btn.call{background:#fff;color:#1F5FA8;border:1.5px solid #1F5FA8;}
+.contact-btn.call:hover{background:#EEF4FB;}
+.contact-btn:focus-visible{outline:2px solid var(--gold2);outline-offset:2px;}
+@media (max-width:480px){.di-head{flex-direction:column;gap:6px;}.di-free{align-self:flex-start;}.contact-btn{flex:1;justify-content:center;}}

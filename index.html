@@ -1057,7 +1057,12 @@
         </div>
         <div class="admin-card">
           <h3>State-wise Free Delivery (Delhivery orders only)</h3>
-          <p class="sub" style="margin-bottom:14px;">For orders shipped via Delhivery (beyond your threshold distance), waive shipping entirely for selected states once the order reaches that state's minimum amount. When a customer's state qualifies, they won't see the Surface/Express choice — it just shows Free Delivery.</p>
+          <p class="sub" style="margin-bottom:14px;">For orders shipped via Delhivery (beyond your threshold distance). A state listed below uses its own amount; every other state uses the default amount. Once an order reaches the amount, delivery is free and the customer won't see the Surface/Express choice.</p>
+          <div class="form-group" style="max-width:340px;"><label>Free delivery for all other states: orders above (₹)</label>
+            <input id="ed-delhiveryFreeDefaultAmount" type="number" min="0" step="1" placeholder="5000"/>
+            <p style="font-size:12px;color:var(--muted);margin-top:4px;">Set 0 to turn off free delivery for states not listed below.</p>
+          </div>
+          <label style="display:block;font-size:13px;font-weight:600;color:var(--text2);margin-bottom:8px;">States with their own amount</label>
           <div id="delhiveryFreeStatesContainer"></div>
           <button class="btn-outline" style="margin-bottom:16px;" onclick="addDelhiveryFreeStateRow()">+ Add State</button>
           <br/>
@@ -1557,6 +1562,16 @@ Priya S | 4 | Good product, packaging could be better"></textarea>
       <button class="btn-outline" style="flex:0 0 auto;" onclick="recenterMapPicker()">📍 Use My Location</button>
       <button class="btn-primary" style="flex:1;" id="mapPickerConfirmBtn" onclick="confirmMapPickerLocation()">Confirm This Location</button>
     </div>
+  </div>
+</div>
+<div class="modal-overlay" id="deliveryHelpModal" style="z-index:4100;" onclick="if(event.target===this)closeDeliveryHelp()">
+  <div class="modal" style="max-width:440px;">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:10px;">
+      <h3 style="margin:0;font-size:19px;" id="deliveryHelpTitle"></h3>
+      <button class="btn-cancel" style="padding:4px 10px;" onclick="closeDeliveryHelp()" aria-label="Close">✕</button>
+    </div>
+    <p id="deliveryHelpMsg" style="font-size:14px;color:var(--text2);line-height:1.55;margin-bottom:14px;"></p>
+    <div id="deliveryHelpContact"></div>
   </div>
 </div>
 <div class="modal-overlay" id="deliveryPolicyModal">

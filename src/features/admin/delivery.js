@@ -1,7 +1,7 @@
 // Admin: delivery slabs, delivery days, Delhivery setup, free-state offers, weight slabs, policy display toggle.
 
 import { saveContentToDb } from './content';
-import { INDIAN_STATES, applyDeliveryPolicyLinkVisibility, loadSlabs } from '../delivery';
+import { INDIAN_STATES, applyDeliveryPolicyLinkVisibility, getDefaultCourierFreeAmount, loadSlabs } from '../delivery';
 import { renderShop } from '../products';
 import { dbDelete, dbInsert, dbUpdate } from '../../lib/api';
 import { store } from '../../store/state';
@@ -12,6 +12,8 @@ import { showToast } from '../../ui/helpers';
 export let delhiveryFreeStatesData = [];
 export function loadDelhiveryFreeStatesEditor() {
   delhiveryFreeStatesData = (store.content.delhiveryFreeStates || []).map(s => ({...s}));
+  const def = document.getElementById('ed-delhiveryFreeDefaultAmount');
+  if (def) def.value = getDefaultCourierFreeAmount();
   renderDelhiveryFreeStatesEditor();
 }
 export function renderDelhiveryFreeStatesEditor() {
@@ -38,9 +40,12 @@ export async function saveDelhiveryFreeStates() {
     minAmount: parseFloat(document.getElementById(`dfs-amount-${i}`)?.value) || 0,
     active: document.getElementById(`dfs-active-${i}`)?.checked ?? true
   }));
+  const defRaw = document.getElementById('ed-delhiveryFreeDefaultAmount')?.value;
+  const defaultAmount = Math.max(0, Math.round(Number(defRaw === '' || defRaw == null ? 5000 : defRaw) || 0));
   store.content.delhiveryFreeStates = rows;
+  store.content.delhiveryFreeDefaultAmount = defaultAmount;
   delhiveryFreeStatesData = rows.map(r=>({...r}));
-  await saveContentToDb({ delhiveryFreeStates: rows });
+  await saveContentToDb({ delhiveryFreeStates: rows, delhiveryFreeDefaultAmount: defaultAmount });
   renderDelhiveryFreeStatesEditor();
   showToast('Free delivery states saved! ✓');
 }

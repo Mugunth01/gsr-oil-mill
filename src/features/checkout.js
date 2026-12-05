@@ -1,7 +1,7 @@
 // Address steps, map picker, shipping mode, payment method selection (AS-IS), delivery policy modal.
 
 import { closeCart, showMinOrderModal } from './cart';
-import { buildDeliveryPolicyHtml, calculateCheckoutCosts, formatDeliveryDateStr, getDeliveryDays, getPincodeDistance } from './delivery';
+import { buildDeliveryPolicyHtml, calculateCheckoutCosts, contactButtonsHtml, formatDeliveryDateStr, getCourierFreeRule, getDeliveryDays, getPincodeDistance } from './delivery';
 import { ensureBillNo } from './orders';
 import { dbUpdate } from '../lib/api';
 import { sb } from '../lib/supabaseClient';
@@ -250,9 +250,10 @@ export async function proceedToCheckoutStep2() {
   checkoutState.isDelhivery = useDelhivery;
   checkoutState.freeStateApplied = false;
   if (useDelhivery) {
-    const stateRuleForShortfall = (store.content.delhiveryFreeStates||[]).find(s => s.active!==false && (s.state||'').trim().toLowerCase()===(state||'').trim().toLowerCase());
-    const freeOffer = stateRuleForShortfall && checkoutState.subtotal >= (Number(stateRuleForShortfall.minAmount)||0) ? stateRuleForShortfall : null;
-    checkoutState.freeDeliveryShortfall = (!freeOffer && stateRuleForShortfall) ? Math.max(0, (Number(stateRuleForShortfall.minAmount)||0) - checkoutState.subtotal) : 0;
+    // Listed state -> its own amount; any other state -> the default amount (see getCourierFreeRule).
+    const freeRule = getCourierFreeRule(state);
+    const freeOffer = freeRule && checkoutState.subtotal >= freeRule.amount ? freeRule : null;
+    checkoutState.freeDeliveryShortfall = (!freeOffer && freeRule) ? Math.max(0, freeRule.amount - checkoutState.subtotal) : 0;
     if (freeOffer) {
       checkoutState.baseDelivery = 0;
       checkoutState.weightCharge = 0;
@@ -281,14 +282,15 @@ export async function proceedToCheckoutStep2() {
         sb.functions.invoke('delhivery-tat', { body: { originPincode: shopPincode, destinationPincode: pin, mode: 'E' } })
       ]);
       if (svcRes.data && svcRes.data.serviceable === false) {
-        showToast('Sorry, our courier partner does not deliver to this pincode yet. Please WhatsApp us to arrange delivery.', 'error');
+        showDeliveryHelp('We can\'t ship to this pincode yet', `Our courier partner doesn't deliver to <strong>${pin}</strong> yet. WhatsApp or call us and we'll try to arrange delivery another way.`, `Hi GSR Oil Mill, I'd like to order but my pincode ${pin} isn't serviceable. Can you help?`);
         btn.textContent = 'Calculate Shipping →'; btn.disabled = false;
         return;
       }
-      const surfaceCharge = surfaceRateRes.data?.charge ?? null;
-      const expressCharge = expressRateRes.data?.charge ?? null;
+      // Whole rupees only: round the courier charge up to the next rupee.
+      const surfaceCharge = surfaceRateRes.data?.charge != null ? Math.ceil(surfaceRateRes.data.charge) : null;
+      const expressCharge = expressRateRes.data?.charge != null ? Math.ceil(expressRateRes.data.charge) : null;
       if (surfaceCharge == null && expressCharge == null) {
-        showToast('Could not calculate Delhivery shipping charge. Please try again.', 'error');
+        showDeliveryHelp('Delivery charge unavailable', `We couldn't get the courier charge for pincode <strong>${pin}</strong> right now. Please try again in a minute, or WhatsApp or call us to place your order.`, `Hi GSR Oil Mill, I couldn't get the delivery charge for pincode ${pin}. Can you help?`);
         btn.textContent = 'Calculate Shipping →'; btn.disabled = false;
         return;
       }
@@ -310,7 +312,7 @@ export async function proceedToCheckoutStep2() {
         } : null
       };
       if (!checkoutState.delhiveryOptions.surface && !checkoutState.delhiveryOptions.express) {
-        showToast('No shipping option available for this order. Please contact us.', 'error');
+        showDeliveryHelp('No delivery option for this order', `We don't have a courier option for pincode <strong>${pin}</strong> right now. WhatsApp or call us and we'll help you place the order.`, `Hi GSR Oil Mill, checkout shows no delivery option for pincode ${pin}. Can you help?`);
         btn.textContent = 'Calculate Shipping →'; btn.disabled = false;
         return;
       }
@@ -425,6 +427,16 @@ export function continueFromShipping() {
   if (!checkoutState.delhiveryOptions || !checkoutState.shippingMode) { showToast('Please select a shipping method', 'error'); return; }
   goToCheckoutStep(2);
   applyPaymentMethodVisibility();
+}
+// Popup for delivery problems (pincode not serviceable, no rate, etc.) with WhatsApp + Call.
+export function showDeliveryHelp(title, messageHtml, waText) {
+  document.getElementById('deliveryHelpTitle').textContent = title;
+  document.getElementById('deliveryHelpMsg').innerHTML = messageHtml;
+  document.getElementById('deliveryHelpContact').innerHTML = contactButtonsHtml(waText);
+  document.getElementById('deliveryHelpModal').classList.add('open');
+}
+export function closeDeliveryHelp() {
+  document.getElementById('deliveryHelpModal').classList.remove('open');
 }
 // ══════════ PLACE ORDER ROUTER ══════════
 // The single "Place Order" button decides where to send the customer based on
@@ -557,7 +569,7 @@ document.getElementById('chkSummaryItems').innerHTML = checkoutState.cartSnapsho
        const delhiveryNoteEl = document.getElementById('chkSumDelhiveryNote');
     if (delhiveryNoteEl) {
       if (checkoutState.freeStateApplied) { delhiveryNoteEl.style.display = 'block'; delhiveryNoteEl.style.color = 'var(--green)'; delhiveryNoteEl.textContent = '🎉 Free delivery unlocked for your state!'; }
-      else if (checkoutState.isDelhivery) { delhiveryNoteEl.style.display = 'block'; delhiveryNoteEl.style.color = 'var(--muted)'; delhiveryNoteEl.textContent = 'ℹ️ Free delivery does not apply for this distance — shipped via our courier partner.'; }
+      else if (checkoutState.isDelhivery) { delhiveryNoteEl.style.display = 'block'; delhiveryNoteEl.style.color = 'var(--muted)'; delhiveryNoteEl.textContent = 'ℹ️ Shipped by our courier partner, Delhivery. Charge includes GST.'; }
       else { delhiveryNoteEl.style.display = 'none'; }
     }
     if (checkoutState.weightCharge > 0) {
@@ -597,6 +609,7 @@ window.autoFillCityState = autoFillCityState;
 window.closeCheckoutGoShop = closeCheckoutGoShop;
 
 window.closeDeliveryPolicyModal = closeDeliveryPolicyModal;
+window.closeDeliveryHelp = closeDeliveryHelp;
 
 window.closeMapPicker = closeMapPicker;
 

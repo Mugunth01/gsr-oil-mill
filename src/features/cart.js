@@ -2,6 +2,7 @@
 
 import { proceedToCheckoutStep2, updateCheckoutSummary } from './checkout';
 import { calcOfferPrice, filterProducts, getProductImages } from './products';
+import { contactButtonsHtml, getDefaultCourierFreeAmount } from './delivery';
 import { showPage } from '../main';
 import { checkoutState, store } from '../store/state';
 import { convertGDriveUrl, nameUnit, showToast } from '../ui/helpers';
@@ -74,8 +75,14 @@ return `<div class="cart-item-row"><div class="cart-item-img">${img}</div><div c
   
   const subtotal = store.cart.reduce((a,b)=>a+(b.effectivePrice*b.qty),0);
   const freeAbove = store.content.freeDeliveryAbove ?? 699;
-  
-  document.getElementById('cartDrawerNotice').innerHTML = subtotal >= freeAbove ? `🎉 You've unlocked FREE Delivery!` : `Add ₹${freeAbove - subtotal} more for FREE Delivery`;
+  // The free-delivery amount depends on the customer's area, so name the lowest one and link the rules.
+  const activeStates = (store.content.delhiveryFreeStates || []).filter(s => s.active !== false).map(s => Number(s.minAmount) || 0);
+  const defaultAmt = getDefaultCourierFreeAmount();
+  const amounts = [freeAbove, ...(store.content.delhiveryEnabled ? [...activeStates, ...(defaultAmt > 0 ? [defaultAmt] : [])] : [])].filter(a => a > 0);
+  const lowest = amounts.length ? Math.min(...amounts) : freeAbove;
+  const highest = amounts.length ? Math.max(...amounts) : freeAbove;
+  const rulesLink = `<a onclick="openDeliveryPolicyModal()" style="text-decoration:underline;cursor:pointer;">See delivery rules</a>`;
+  document.getElementById('cartDrawerNotice').innerHTML = subtotal >= highest ? `🎉 Free delivery on this order` : `Free delivery from ₹${lowest.toLocaleString('en-IN')}, depending on your area. ${rulesLink}`;
   document.getElementById('cartDrawerSubtotal').textContent = `₹${subtotal}`;
 }
 export let currentMinAmount = 0;
@@ -95,7 +102,11 @@ export function renderMinOrderModalContent() {
       msgEl.style.background = 'var(--red-bg)';
       msgEl.style.borderColor = '#EFBBBB';
       msgEl.style.color = 'var(--text)';
-      footer.innerHTML = `<button class="btn-outline" style="width:100%; padding:12px; font-weight:600;" onclick="handleKeepShopping()">Keep Shopping</button>`;
+      footer.innerHTML = `<button class="btn-outline" style="width:100%; padding:12px; font-weight:600;" onclick="handleKeepShopping()">Keep Shopping</button>
+        <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);">
+          <p style="font-size:13px;color:var(--text2);margin:0 0 4px;">Need a smaller order delivered? Ask us and we'll try to help.</p>
+          ${contactButtonsHtml(`Hi GSR Oil Mill, my order is ₹${subtotal}, below the ₹${currentMinAmount} minimum for my area. Can you still deliver?`)}
+        </div>`;
   } else {
       msgEl.innerHTML = `🎉 <strong>Minimum order reached!</strong> You are ready to checkout.`;
       msgEl.style.background = 'var(--green-bg)';
