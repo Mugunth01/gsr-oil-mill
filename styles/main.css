@@ -592,8 +592,12 @@ footer{background:var(--bg);color:var(--text);padding:56px 24px 28px;border-top:
 .cart-drawer-header h2{font-family:var(--font-display);font-size:22px;color:var(--text);margin:0;}
 .cart-close-btn{background:none;border:none;font-size:24px;color:var(--muted);cursor:pointer;padding:4px;line-height:1;}
 .cart-drawer-body{flex:1;overflow-y:auto;padding:20px 24px;background:var(--bg);overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;}
-.cart-drawer-footer{padding:24px;background:var(--card);border-top:1px solid var(--border);box-shadow:0 -4px 16px rgba(0,0,0,0.03);}
-.cart-drawer-footer .free-ship-notice{background:#111;color:#fff;text-align:center;padding:10px;border-radius:8px;font-size:13px;font-weight:600;margin-bottom:16px;}
+.cart-drawer-footer{padding:16px 24px 20px;background:var(--card);border-top:1px solid var(--border);box-shadow:0 -4px 16px rgba(0,0,0,0.03);flex-shrink:0;}
+.cart-total-row{display:flex;justify-content:space-between;align-items:baseline;font-size:17px;font-weight:700;color:var(--text);}
+.cart-rules-link{margin:4px 0 14px;}
+.cart-rules-link a{font-size:12.5px;color:var(--gold2);text-decoration:underline;text-underline-offset:2px;cursor:pointer;}
+.cart-checkout-btn{width:100%;padding:15px;font-size:16px;}
+body.cart-open #waFloat{display:none !important;}
 .cart-item-row{display:flex;gap:16px;background:var(--card);padding:14px;border-radius:12px;border:1px solid var(--border);margin-bottom:12px;}
 .cart-item-img{width:64px;height:64px;border-radius:8px;background:var(--bg2);display:flex;align-items:center;justify-content:center;font-size:28px;}
 .cart-item-img img{width:100%;height:100%;object-fit:cover;border-radius:8px;}
@@ -822,3 +826,6 @@ footer{background:var(--bg);color:var(--text);padding:56px 24px 28px;border-top:
 .di-link{font-weight:600;text-decoration:underline;text-underline-offset:2px;}
 .di-link.wa{color:#128C4A;}
 .di-link.call{color:#1F5FA8;}
+.di-more-link{background:none;border:none;padding:0;margin-left:2px;font:inherit;font-size:12.5px;font-weight:600;color:var(--gold2);text-decoration:underline;text-underline-offset:2px;cursor:pointer;}
+.di-more-link:focus-visible{outline:2px solid var(--gold2);outline-offset:2px;border-radius:3px;}
+.di-free-note{display:block;font-size:11px;color:var(--muted);margin-top:1px;}

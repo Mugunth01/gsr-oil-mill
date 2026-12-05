@@ -419,10 +419,9 @@
   <div class="cart-drawer-header"><h2>Your Cart</h2><button class="cart-close-btn" onclick="closeCart()">×</button></div>
   <div class="cart-drawer-body" id="cartDrawerBody"></div>
     <div class="cart-drawer-footer" id="cartDrawerFooter">
-    <div class="free-ship-notice" id="cartDrawerNotice"></div>
-    <div class="delivery-policy-link-wrap" style="text-align:center;margin-bottom:14px;"><a onclick="openDeliveryPolicyModal()" style="font-size:12px;color:var(--gold2);text-decoration:underline;cursor:pointer;">📦 Delivery Instructions</a></div>
-    <div style="display:flex;justify-content:space-between;font-size:18px;font-weight:700;margin-bottom:16px;"><span>Estimated Total</span><span id="cartDrawerSubtotal">₹0</span></div>
-    <button class="btn-primary" style="width:100%;padding:16px;font-size:16px;" onclick="startCheckout()">Proceed to Checkout</button>
+    <div class="cart-total-row"><span>Estimated Total</span><span id="cartDrawerSubtotal">₹0</span></div>
+    <div class="delivery-policy-link-wrap cart-rules-link"><a onclick="openDeliveryPolicyModal()">📦 Delivery Instructions</a></div>
+    <button class="btn-primary cart-checkout-btn" onclick="startCheckout()">Proceed to Checkout</button>
   </div>
 </div>
 <div class="page" id="page-checkout">

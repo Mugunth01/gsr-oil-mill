@@ -2,10 +2,10 @@
 
 import { proceedToCheckoutStep2, updateCheckoutSummary } from './checkout';
 import { calcOfferPrice, filterProducts, getProductImages } from './products';
-import { contactButtonsHtml, getDefaultCourierFreeAmount } from './delivery';
+import { contactButtonsHtml } from './delivery';
 import { showPage } from '../main';
 import { checkoutState, store } from '../store/state';
-import { convertGDriveUrl, escHtml, nameUnit, showToast } from '../ui/helpers';
+import { convertGDriveUrl, nameUnit, showToast } from '../ui/helpers';
 
 
 
@@ -14,6 +14,7 @@ import { convertGDriveUrl, escHtml, nameUnit, showToast } from '../ui/helpers';
 document.getElementById('cartOverlay').classList.add('open');
 document.getElementById('cartDrawer').classList.add('open');
 document.body.style.overflow = 'hidden';
+document.body.classList.add('cart-open');
 renderCartDrawer();
 // Update browser history so back button closes the cart instead of navigating away
 history.pushState({cartOpen:true}, '', location.href);
@@ -29,6 +30,7 @@ export function closeCartDirect() {
 document.getElementById('cartOverlay').classList.remove('open');
 document.getElementById('cartDrawer').classList.remove('open');
 document.body.style.overflow = '';
+document.body.classList.remove('cart-open');
 }
 export function addToCart(id, qtyToAdd = 1) {
 const p = store.products.find(x => x.id === id); if (!p) return;
@@ -74,26 +76,7 @@ return `<div class="cart-item-row"><div class="cart-item-img">${img}</div><div c
   body.innerHTML = html;
   
   const subtotal = store.cart.reduce((a,b)=>a+(b.effectivePrice*b.qty),0);
-  const freeAbove = store.content.freeDeliveryAbove ?? 699;
-  // The free-delivery amount depends on the customer's area, so name the lowest one and link the rules.
-  const activeStates = (store.content.delhiveryFreeStates || []).filter(s => s.active !== false).map(s => Number(s.minAmount) || 0);
-  const defaultAmt = getDefaultCourierFreeAmount();
-  const amounts = [freeAbove, ...(store.content.delhiveryEnabled ? [...activeStates, ...(defaultAmt > 0 ? [defaultAmt] : [])] : [])].filter(a => a > 0);
-  const fmt = a => '₹' + Number(a).toLocaleString('en-IN');
-  const rulesLink = `<a onclick="openDeliveryPolicyModal()" style="text-decoration:underline;cursor:pointer;">See delivery rules</a>`;
-  // Free everywhere only if the order clears every rule and no area is excluded (default 0 = no free courier delivery).
-  const freeEverywhere = amounts.length && subtotal >= Math.max(...amounts) && (!store.content.delhiveryEnabled || defaultAmt > 0);
-  const parts = [`${fmt(freeAbove)}+ nearby`];
-  if (store.content.delhiveryEnabled) {
-    if (activeStates.length) {
-      const where = activeStates.length === 1 ? escHtml((store.content.delhiveryFreeStates || []).find(s => s.active !== false).state) : 'in listed states';
-      const low = Math.min(...activeStates);
-      parts.push(low > 0 ? `${fmt(low)}+ ${where}` : `always free ${where}`);
-    }
-    if (defaultAmt > 0) parts.push(`${fmt(defaultAmt)}+ other states`);
-  }
-  document.getElementById('cartDrawerNotice').innerHTML = freeEverywhere ? `🎉 Free delivery on this order` : `Free delivery: ${parts.join(', ')}. ${rulesLink}`;
-  document.getElementById('cartDrawerSubtotal').textContent = `₹${subtotal}`;
+  document.getElementById('cartDrawerSubtotal').textContent = `₹${subtotal.toLocaleString('en-IN')}`;
 }
 export let currentMinAmount = 0;
 export function showMinOrderModal(shortfall, minAmount) {

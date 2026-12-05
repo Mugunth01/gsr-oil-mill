@@ -214,11 +214,16 @@ export function buildDeliveryPolicyHtml() {
   if (delhiveryEnabled) {
     // 2. States with their own amount
     if (freeStates.length) {
-      const names = freeStates.map(s => escHtml(s.state)).join(', ');
-      const amounts = [...new Set(freeStates.map(s => Number(s.minAmount)||0))];
+      // Heading: first two states, then "+N more" (opens the full list under View more).
+      const extraCount = freeStates.length - 2;
+      const names = freeStates.slice(0, 2).map(s => escHtml(s.state)).join(', ')
+        + (extraCount > 0 ? ` <button type="button" class="di-more-link" onclick="this.closest('.di-body').querySelector('details').open=true">+${extraCount} more</button>` : '');
+      // Badge: the first state's amount (named when the states differ); all amounts under View more.
       const fromText = a => a > 0 ? `Free from <strong>${inr(a)}</strong>` : '<strong>Always free</strong>';
-      const freeText = amounts.length === 1 ? fromText(amounts[0]) : `${fromText(Math.min(...amounts))}, varies`;
-      const stateTable = freeStates.length > 1 || amounts.length > 1
+      const first = freeStates[0];
+      const sameAmount = new Set(freeStates.map(s => Number(s.minAmount) || 0)).size === 1;
+      const freeText = fromText(Number(first.minAmount) || 0) + (sameAmount ? '' : `<span class="di-free-note">${escHtml(first.state)}</span>`);
+      const stateTable = freeStates.length > 1
         ? `<table class="di-table"><tbody>${freeStates.map(s => `<tr><td>${escHtml(s.state)}</td><td>${Number(s.minAmount) > 0 ? `Free from ${inr(s.minAmount)}` : 'Always free'}</td></tr>`).join('')}</tbody></table>` : '';
       html += row(icon.state, names, beyond, freeText, stateTable + courierDetail);
     }
