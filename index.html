@@ -420,7 +420,7 @@
   <div class="cart-drawer-body" id="cartDrawerBody"></div>
     <div class="cart-drawer-footer" id="cartDrawerFooter">
     <div class="free-ship-notice" id="cartDrawerNotice"></div>
-    <div class="delivery-policy-link-wrap" style="text-align:center;margin-bottom:14px;"><a onclick="openDeliveryPolicyModal()" style="font-size:12px;color:var(--gold2);text-decoration:underline;cursor:pointer;">View Delivery Policy</a></div>
+    <div class="delivery-policy-link-wrap" style="text-align:center;margin-bottom:14px;"><a onclick="openDeliveryPolicyModal()" style="font-size:12px;color:var(--gold2);text-decoration:underline;cursor:pointer;">📦 Delivery Instructions</a></div>
     <div style="display:flex;justify-content:space-between;font-size:18px;font-weight:700;margin-bottom:16px;"><span>Estimated Total</span><span id="cartDrawerSubtotal">₹0</span></div>
     <button class="btn-primary" style="width:100%;padding:16px;font-size:16px;" onclick="startCheckout()">Proceed to Checkout</button>
   </div>
@@ -477,7 +477,7 @@
       <div>
                 <div class="order-summary-box">
           <h3 style="font-family:var(--font-display);font-size:20px;margin-bottom:6px;">Order Summary</h3>
-          <div class="delivery-policy-link-wrap" style="margin-bottom:14px;"><a onclick="openDeliveryPolicyModal()" style="font-size:12px;color:var(--gold2);text-decoration:underline;cursor:pointer;">View Delivery Policy</a></div>
+          <div class="delivery-policy-link-wrap" style="margin-bottom:14px;"><a onclick="openDeliveryPolicyModal()" style="font-size:12px;color:var(--gold2);text-decoration:underline;cursor:pointer;">📦 Delivery Instructions</a></div>
           <div id="chkSummaryItems" style="margin-bottom:16px;border-bottom:1px solid var(--border2);padding-bottom:16px;"></div>
           <div class="summary-line"><span>Subtotal</span><strong id="chkSumSubtotal">₹0</strong></div>
           <div class="summary-line" id="chkSumDeliveryRow"><span>Delivery Fee</span><strong id="chkSumDelivery">₹0</strong></div>
@@ -981,11 +981,11 @@
   
           <div class="admin-card" style="margin-bottom:20px;">
   
-            <h3>Delivery Policy Display</h3>
+            <h3>Delivery Instructions Display</h3>
   
-            <label style="display:flex;align-items:center;gap:10px;margin-bottom:12px;font-weight:600;color:var(--gold3);cursor:pointer;"><input type="checkbox" id="ed-deliveryPolicyEnabled" style="width:16px;height:16px;accent-color:var(--gold2);cursor:pointer;"/> Show "View Delivery Policy" link to customers</label>
+            <label style="display:flex;align-items:center;gap:10px;margin-bottom:12px;font-weight:600;color:var(--gold3);cursor:pointer;"><input type="checkbox" id="ed-deliveryPolicyEnabled" style="width:16px;height:16px;accent-color:var(--gold2);cursor:pointer;"/> Show "Delivery Instructions" link to customers</label>
   
-            <label style="display:flex;align-items:center;gap:10px;margin-bottom:16px;font-weight:600;color:var(--gold3);cursor:pointer;"><input type="checkbox" id="ed-deliveryDaysVisible" style="width:16px;height:16px;accent-color:var(--gold2);cursor:pointer;"/> Show Delivery Time column in the policy table</label>
+            <label style="display:flex;align-items:center;gap:10px;margin-bottom:16px;font-weight:600;color:var(--gold3);cursor:pointer;"><input type="checkbox" id="ed-deliveryDaysVisible" style="width:16px;height:16px;accent-color:var(--gold2);cursor:pointer;"/> Show Delivery Time column in the instructions table</label>
   
             <button class="btn-primary" onclick="saveDeliveryPolicyDisplaySettings()">Save Settings</button>
   
@@ -1561,10 +1561,10 @@ Priya S | 4 | Good product, packaging could be better"></textarea>
 <div class="modal-overlay" id="deliveryPolicyModal">
   <div class="modal" style="max-width:520px;">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-      <h3 style="margin:0;">📦 Delivery Policy</h3>
+      <h3 style="margin:0;">📦 Delivery Instructions</h3>
       <button class="btn-cancel" style="padding:4px 10px;" onclick="closeDeliveryPolicyModal()">✕</button>
     </div>
-    <p class="sub" style="margin-bottom:16px;">Here's exactly when delivery is free and how charges are calculated.</p>
+    <p class="sub" style="margin-bottom:16px;">How your delivery charge and date are worked out.</p>
     <div id="deliveryPolicyContent"></div>
   </div>
 </div>

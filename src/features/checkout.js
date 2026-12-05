@@ -238,12 +238,15 @@ export async function proceedToCheckoutStep2() {
   }
   const shopPincode = store.content.delhiveryPickupPincode || store.content.shopPincode || '641041';
   let distResult = null;
-  try { distResult = await getPincodeDistance(shopPincode, pin); } catch (e) { console.error(e); }
+  const pinned = checkoutState.customerLat != null && checkoutState.customerLng != null
+    ? { lat: checkoutState.customerLat, lng: checkoutState.customerLng } : null;
+  try { distResult = await getPincodeDistance(shopPincode, pin, pinned); } catch (e) { console.error(e); }
   checkoutState.distanceKm = distResult ? distResult.km : null;
-  if (!distResult) showToast('Could not fetch distance — using default charge', 'error');
   const delhiveryEnabled = store.content.delhiveryEnabled;
   const threshold = store.content.delhiveryThresholdKm ?? 999999;
-  const useDelhivery = delhiveryEnabled && checkoutState.distanceKm !== null && checkoutState.distanceKm > threshold;
+  // Within the local km range -> our own delivery; beyond it, or distance unknown -> Delhivery.
+  const useDelhivery = delhiveryEnabled && (checkoutState.distanceKm === null || checkoutState.distanceKm > threshold);
+  if (!delhiveryEnabled && !distResult) showToast('Could not fetch distance — using default charge', 'error');
   checkoutState.isDelhivery = useDelhivery;
   checkoutState.freeStateApplied = false;
   if (useDelhivery) {
@@ -270,12 +273,18 @@ export async function proceedToCheckoutStep2() {
     }
     const weightGrams = checkoutState.cartSnapshot.reduce((sum, item) => sum + ((item.weight_grams || 0) * item.qty), 0) || 500;
     try {
-      const [surfaceRateRes, expressRateRes, surfaceTatRes, expressTatRes] = await Promise.all([
+      const [svcRes, surfaceRateRes, expressRateRes, surfaceTatRes, expressTatRes] = await Promise.all([
+        sb.functions.invoke('delhivery-pincode', { body: { pincode: pin } }),
         sb.functions.invoke('delhivery-rate', { body: { toPincode: pin, weightGrams, officePincode: shopPincode, paymentMode: 'Pre-paid', mode: 'S' } }),
         sb.functions.invoke('delhivery-rate', { body: { toPincode: pin, weightGrams, officePincode: shopPincode, paymentMode: 'Pre-paid', mode: 'E' } }),
         sb.functions.invoke('delhivery-tat', { body: { originPincode: shopPincode, destinationPincode: pin, mode: 'S' } }),
         sb.functions.invoke('delhivery-tat', { body: { originPincode: shopPincode, destinationPincode: pin, mode: 'E' } })
       ]);
+      if (svcRes.data && svcRes.data.serviceable === false) {
+        showToast('Sorry, our courier partner does not deliver to this pincode yet. Please WhatsApp us to arrange delivery.', 'error');
+        btn.textContent = 'Calculate Shipping →'; btn.disabled = false;
+        return;
+      }
       const surfaceCharge = surfaceRateRes.data?.charge ?? null;
       const expressCharge = expressRateRes.data?.charge ?? null;
       if (surfaceCharge == null && expressCharge == null) {

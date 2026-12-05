@@ -2,7 +2,8 @@
 
 import { addToCart } from './cart';
 import { startCheckout } from './checkout';
-import { getDeliveryDays, getPincodeDistance } from './delivery';
+import { formatDeliveryDateStr, getDeliveryDays, getPincodeDistance } from './delivery';
+import { sb } from '../lib/supabaseClient';
 import { loadOrders } from './orders';
 import { dbGet } from '../lib/api';
 import { showPage } from '../main';
@@ -502,18 +503,42 @@ export async function checkPdpPincode() {
   const shopPincode = store.content.delhiveryPickupPincode || store.content.shopPincode || '641041';
   let distResult = null;
   try { distResult = await getPincodeDistance(shopPincode, pin); } catch (e) {}
-  if (!distResult) {
+  const delhiveryEnabled = store.content.delhiveryEnabled;
+  const threshold = store.content.delhiveryThresholdKm ?? 999999;
+  // Same rule as checkout: within the local km range -> our delivery; beyond it (or unknown) -> Delhivery.
+  const isDelhivery = delhiveryEnabled && (!distResult || distResult.km > threshold);
+  if (!distResult && !isDelhivery) {
     resEl.className = 'pdp-pincode-result error';
     resEl.innerHTML = '❌ Could not verify delivery for this pincode.';
     return;
   }
-  const days = getDeliveryDays(distResult.km);
-  const expDate = new Date();
-  expDate.setDate(expDate.getDate() + days);
-  const dateStr = expDate.toLocaleDateString('en-IN', {day:'numeric', month:'short', year:'numeric'});
-  const delhiveryEnabled = store.content.delhiveryEnabled;
-  const threshold = store.content.delhiveryThresholdKm ?? 999999;
-  const isDelhivery = delhiveryEnabled && distResult.km > threshold;
+  let days = distResult ? getDeliveryDays(distResult.km) : 1;
+  let deliveryDate = null;
+  let chargeLine = '';
+  if (isDelhivery) {
+    const p = store.products.find(x => x.id === currentPdpId);
+    const weightGrams = ((p?.weight_grams || 0) * (pdpSelectedQty || 1)) || 500;
+    const [svc, tat, rate] = await Promise.all([
+      sb.functions.invoke('delhivery-pincode', { body: { pincode: pin } }),
+      sb.functions.invoke('delhivery-tat', { body: { originPincode: shopPincode, destinationPincode: pin, mode: 'S' } }),
+      sb.functions.invoke('delhivery-rate', { body: { toPincode: pin, weightGrams, officePincode: shopPincode, paymentMode: 'Pre-paid', mode: 'S' } })
+    ]);
+    if (svc.data && svc.data.serviceable === false) {
+      resEl.className = 'pdp-pincode-result error';
+      resEl.innerHTML = '❌ Sorry, our courier partner does not deliver to this pincode yet. Please WhatsApp us to arrange delivery.';
+      return;
+    }
+    if (tat.data?.tatDays != null) days = tat.data.tatDays + 1;
+    deliveryDate = tat.data?.expectedDeliveryDate || null;
+    const charge = rate.data?.charge;
+    if (charge != null) chargeLine = `Courier charge: <strong>₹${Math.round(charge)}</strong> for ${pdpSelectedQty || 1} × this item. Final charge at checkout is based on your full cart weight.`;
+  } else {
+    const slabs = store.deliverySlabs.filter(s => s.active !== false).sort((a,b) => a.max_km - b.max_km);
+    const slab = slabs.find(s => distResult.km <= s.max_km) || slabs[slabs.length - 1];
+    const freeAbove = store.content.freeDeliveryAbove ?? 699;
+    if (slab) chargeLine = `Delivery charge: <strong>₹${slab.charge}</strong> (free on orders of ₹${freeAbove} or more).`;
+  }
+  const dateStr = formatDeliveryDateStr(deliveryDate, days);
   let noticeHtml = `
     <div style="width: 100%; border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; background: var(--bg2); display: flex; flex-direction: column; gap: 8px; margin-top: 4px;">
       <div style="display: flex; align-items: center; gap: 8px; color: var(--green);">
@@ -523,7 +548,8 @@ export async function checkPdpPincode() {
       <div style="display: flex; align-items: center; gap: 8px; color: var(--text);">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
         <span style="font-size: 13.5px;">Expected by <strong>${dateStr}</strong></span>
-      </div>`;
+      </div>${chargeLine ? `
+      <div style="font-size: 12.5px; color: var(--text2);">${chargeLine}</div>` : ''}`;
   if (!isDelhivery) {
     const activeSlabs = store.deliverySlabs.filter(s => s.active !== false).sort((a,b) => a.max_km - b.max_km);
     let matchedSlab = activeSlabs.length ? activeSlabs[activeSlabs.length - 1] : null;

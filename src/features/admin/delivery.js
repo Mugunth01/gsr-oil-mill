@@ -55,7 +55,7 @@ export async function saveDeliveryPolicyDisplaySettings() {
   store.content.deliveryDaysVisible = daysVisible;
   await saveContentToDb({ deliveryPolicyEnabled: policyEnabled, deliveryDaysVisible: daysVisible });
   applyDeliveryPolicyLinkVisibility();
-  showToast('Delivery policy display settings saved! ✓');
+  showToast('Delivery instructions display settings saved! ✓');
 }
 // ══════════ DELIVERY SLABS ══════════
 export let editingDeliverySlabId = null;
