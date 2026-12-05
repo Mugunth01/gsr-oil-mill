@@ -110,7 +110,7 @@ target.classList.add('active');
 window.scrollTo({top:0,behavior:'smooth'});
 // Fix: Force reveal elements to show immediately when navigating to avoid blank screens
 setTimeout(() => {
-target.querySelectorAll('.reveal').forEach(el => el.classList.add('visible'));
+target.querySelectorAll('.reveal').forEach(el => { if (el.getBoundingClientRect().top < window.innerHeight) el.classList.add('visible'); });
 }, 50);
 if (!skipHistory) {
   const hash = '#' + page;

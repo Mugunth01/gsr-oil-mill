@@ -533,6 +533,7 @@
         <div class="form-group"><label>Password *</label><div class="pw-wrap"><input id="regPass" type="password" placeholder="Create password (min 6 chars)" required/><button type="button" class="pw-eye" onclick="toggleEye('regPass','eyeReg')" id="eyeReg">👁</button></div></div>
         <div class="form-group"><label>Confirm Password *</label><div class="pw-wrap"><input id="regPassConfirm" type="password" placeholder="Re-enter password" required/><button type="button" class="pw-eye" onclick="toggleEye('regPassConfirm','eyeRegConfirm')" id="eyeRegConfirm">👁</button></div></div>
         <button class="btn-primary" style="width:100%;padding:13px;margin-top:4px;" id="sendOtpBtn" onclick="sendOTP()">Send OTP →</button>
+        <p style="text-align:center;font-size:12px;line-height:1.6;color:var(--muted);margin-top:12px;">By creating an account, you agree to our <a onclick="openPolicyByTitle('^terms')" style="color:var(--gold2);text-decoration:underline;cursor:pointer;">Terms &amp; Conditions</a> and <a onclick="openPolicyByTitle('privacy')" style="color:var(--gold2);text-decoration:underline;cursor:pointer;">Privacy Policy</a>.</p>
       </div>
       <div class="otp-step" id="regStep2">
         <div style="text-align:center;margin-bottom:20px;">

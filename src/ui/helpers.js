@@ -136,9 +136,16 @@ document.addEventListener('touchend', e => {
 }, {passive:true});
 // ══════════ SCROLL REVEAL ══════════
 export function setupScrollReveal() {
-  const els = document.querySelectorAll('.section, .feat-card, .testimonial-card');
-  const io = new IntersectionObserver(entries => { entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); }); }, {threshold:0.07});
-  els.forEach(el => { el.classList.add('reveal'); io.observe(el); });
+  const io = new IntersectionObserver(entries => { entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); io.unobserve(e.target); } }); }, {threshold:0.07});
+  // Product cards are rendered later (shop, categories), so also watch for them being added.
+  const watch = root => root.querySelectorAll('.section, .feat-card, .testimonial-card, .product-card').forEach(el => {
+    if (el.classList.contains('reveal')) return;
+    // Stagger cards in a row, 100ms apart (like a fade-up cascade).
+    if (el.classList.contains('product-card')) el.style.transitionDelay = `${([...el.parentElement.children].indexOf(el) % 4) * 100}ms`;
+    el.classList.add('reveal'); io.observe(el);
+  });
+  watch(document);
+  new MutationObserver(ms => ms.forEach(m => m.addedNodes.length && m.target.nodeType === 1 && watch(m.target))).observe(document.body, { childList: true, subtree: true });
 }
 export function escHtml(str) { return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 export function nameUnit(item) { return item.unit ? `${item.name} ${item.unit}` : item.name; }
