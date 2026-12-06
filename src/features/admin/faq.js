@@ -1,8 +1,9 @@
+import { sb } from '../../lib/supabaseClient';
 // Admin: FAQ CRUD + pending badge.
 
 import { saveContentToDb } from './content';
 import { notifyUserByEmail } from '../auth';
-import { applyFaqContent, loadFaqs, renderFaqPage, renderHomeFaqs } from '../faqs';
+import { FAQ_PUBLIC_COLS, applyFaqContent, loadFaqs, renderFaqPage, renderHomeFaqs } from '../faqs';
 import { dbDelete, dbInsert, dbUpdate } from '../../lib/api';
 import { store } from '../../store/state';
 import { escHtml, showToast } from '../../ui/helpers';
@@ -26,6 +27,9 @@ showToast('FAQ page content saved! ✓');
 // Admin: FAQ management panel
 export async function renderAdminFaq() {
 await loadFaqs();
+// Admin-only: attach who asked each customer question.
+const { data: contacts } = await sb.rpc('admin_faq_contacts');
+(contacts || []).forEach(c => { const f = store.faqs.find(x => x.id === c.id); if (f) Object.assign(f, c); });
 loadFaqContentEditor();
 cancelFaqEdit();
 renderAdminFaqTable();
@@ -105,7 +109,7 @@ if (editingFaqId) {
   }
   else showToast('Update failed', 'error');
 } else {
-  const saved = await dbInsert('faqs', { question: q, answer: a, source: 'manual', status: 'Answered', show_on_home: showHome, sort_order: store.faqs.length + 1 });
+  const saved = await dbInsert('faqs', { question: q, answer: a, source: 'manual', status: 'Answered', show_on_home: showHome, sort_order: store.faqs.length + 1 }, FAQ_PUBLIC_COLS);
   if (saved) { store.faqs.push(saved); cancelFaqEdit(); showToast('Question added! ✓'); renderAdminFaqTable(); renderFaqPage(); renderHomeFaqs(); }
   else showToast('Failed to add', 'error');
 }

@@ -4,6 +4,7 @@ import { EMAILJS_SERVICE } from '../../config/env';
 import { saveContentToDb } from './content';
 import { notifyUserByEmail } from '../auth';
 import { loadOrders } from '../orders';
+import { loadUsers, viewAdminCustomer } from './customers';
 import { dbUpdate } from '../../lib/api';
 import { store } from '../../store/state';
 import { sb } from '../../lib/supabaseClient';
@@ -44,12 +45,12 @@ itemsStr = o.items_detail.map(i => `${nameUnit(i)} ×${i.qty}`).join(', ');
       ? `<span class="badge badge-green">${o.payment_status}</span>`
       : `<span class="badge badge-yellow">${o.payment_status || 'Pending'}</span>`;
     return `<tr>
-      <td style="color:var(--gold2);font-weight:600;">#${o.id}<br/>
+      <td style="color:var(--gold2);font-weight:600;white-space:nowrap;">${o.user_id ? `<button onclick="viewOrderProfile('${o.user_id}')" title="View customer profile" aria-label="View customer profile" style="background:var(--bg2);border:1px solid var(--border);border-radius:50%;width:26px;height:26px;cursor:pointer;vertical-align:middle;margin-right:6px;font-size:13px;line-height:1;">👤</button>` : `<span title="Guest order" style="display:inline-block;width:26px;margin-right:6px;text-align:center;opacity:.35;">👤</span>`}#${o.id}<br/>
         <small style="color:var(--muted);font-weight:400;">${o.date}</small><br/>
         <small style="color:var(--gold3);font-weight:600;">Exp: ${o.expected_delivery_date}</small></td>
       <td style="font-family:monospace;font-weight:700;">${o.bill_no || '—'}</td>
       <td style="font-weight:500;">${o.customer}<br/>
-        <small style="color:var(--muted);">${o.customer_phone || ''}</small></td>
+        <small style="color:var(--muted);">${o.customer_phone || ''}${o.alt_phone ? `<br/>Alt: ${o.alt_phone}` : ''}</small></td>
       <td style="font-size:12px;max-width:160px;">${itemsStr}</td>
       <td style="font-weight:700;">₹${o.amount}</td>
       <td>${payBadge}</td>
@@ -216,6 +217,7 @@ itemsDisplay = o.items_detail
         <p style="margin-bottom:4px;"><strong>Name:</strong> ${o.customer}</p>
         <p style="margin-bottom:4px;"><strong>Email:</strong> ${o.customer_email || '—'}</p>
         <p><strong>Phone:</strong> ${o.customer_phone || '—'}</p>
+        ${o.alt_phone ? `<p><strong>Alternate:</strong> ${o.alt_phone}</p>` : ''}
       </div>
       <div style="background:var(--bg2);padding:16px;border-radius:8px;">
         <h4 style="margin-bottom:10px;color:var(--text2);font-size:13px;text-transform:uppercase;letter-spacing:1px;">Delivery Address</h4>
@@ -327,3 +329,10 @@ window.updateOrderDelivery = updateOrderDelivery;
 window.updateOrderDispatch = updateOrderDispatch;
 
 window.viewAdminOrder = viewAdminOrder;
+// 👤 button on an order row: open the profile of the account that placed it.
+export async function viewOrderProfile(userId) {
+  if (!store.users.some(u => u.id === userId)) await loadUsers();
+  if (!store.users.some(u => u.id === userId)) { showToast('This customer account no longer exists.', 'error'); return; }
+  viewAdminCustomer(userId);
+}
+window.viewOrderProfile = viewOrderProfile;

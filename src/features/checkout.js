@@ -227,6 +227,8 @@ export async function proceedToCheckoutStep2() {
   if (!city)            { showToast('City is required', 'error'); return; }
   if (!state)           { showToast('State is required', 'error'); return; }
   if (!/^\d{6}$/.test(pin)) { showToast('Valid 6-digit pincode is required', 'error'); return; }
+  const alt = document.getElementById('chk-altphone').value.trim();
+  if (alt && !/^\d{10}$/.test(alt)) { showToast('Alternate number must be 10 digits (or leave it empty)', 'error'); return; }
   const btn = document.querySelector('#chkStep1 .btn-primary');
   btn.textContent = 'Calculating...'; btn.disabled = true;
   const fullAddr = [addr1, addr2, city, state, pin].filter(Boolean).join(', ');

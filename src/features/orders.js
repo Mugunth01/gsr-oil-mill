@@ -68,6 +68,7 @@ user_id:          store.currentUser.id,
 customer_email:   document.getElementById('chk-email').value,
 customer_name:    document.getElementById('chk-name').value,
 customer_phone:   document.getElementById('chk-phone').value,
+alt_phone:        document.getElementById('chk-altphone').value.trim() || null,
     delivery_address: checkoutState.address,
     address_line1:    checkoutState.addr1 || '',
     address_line2:    checkoutState.addr2 || '',
@@ -197,7 +198,7 @@ const billDate = order.created_at ? new Date(order.created_at).toLocaleDateStrin
       <div><div style="font-size:11px;color:#7A6A52;text-transform:uppercase;">Billed To</div>
         <div style="font-weight:600;">${order.customer}</div>
                 <div style="font-size:13px;color:#4A3B24;">${addrHtml}</div>
-        <div style="font-size:13px;color:#4A3B24;">${order.customer_phone || ''}</div></div>
+        <div style="font-size:13px;color:#4A3B24;">${order.customer_phone || ''}${order.alt_phone ? ` / ${order.alt_phone}` : ''}</div></div>
       <div style="text-align:right;"><div style="font-size:11px;color:#7A6A52;text-transform:uppercase;">Payment</div>
         <div style="font-weight:600;">${order.payment_method}</div>
         <div style="font-size:13px;color:#4A3B24;">${order.payment_status}</div></div>

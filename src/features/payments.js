@@ -60,6 +60,7 @@ export async function payWithRazorpay() {
         customerName: document.getElementById('chk-name').value,
         customerEmail: document.getElementById('chk-email').value,
         customerPhone: document.getElementById('chk-phone').value,
+        altPhone: document.getElementById('chk-altphone').value.trim(),
         deliveryAddress: checkoutState.address,
         addr1: checkoutState.addr1 || '',
         addr2: checkoutState.addr2 || '',

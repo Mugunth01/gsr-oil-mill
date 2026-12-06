@@ -454,7 +454,10 @@
             <div class="form-group"><label>Name *</label><input id="chk-name"/></div>
             <div class="form-group"><label>Phone *</label><input id="chk-phone"/></div>
           </div>
-          <div class="form-group"><label>Email *</label><input id="chk-email" type="email"/></div>
+          <div class="form-row">
+            <div class="form-group"><label>Email *</label><input id="chk-email" type="email"/></div>
+            <div class="form-group"><label>Alternate Number <span style="font-weight:400;color:var(--muted);">(optional)</span></label><input id="chk-altphone" type="tel" inputmode="numeric" maxlength="10" placeholder="If we can't reach you" oninput="this.value=this.value.replace(/[^0-9]/g,'')"/></div>
+          </div>
           <hr style="border:0;border-top:1px solid var(--border);margin:20px 0;"/>
          <div style="display:flex;gap:10px;margin-bottom:16px;">
             <button type="button" id="addrTypeHomeBtn" class="filter-btn active" style="flex:1;" onclick="selectAddressType('home')">🏠 Home Address</button>
@@ -547,7 +550,7 @@
       <div class="otp-step active" id="regStep1">
         <div class="form-row"><div class="form-group"><label>First Name *</label><input id="regFN" placeholder="Name" required/></div><div class="form-group"><label>Last Name</label><input id="regLN" placeholder="Last"/></div></div>
         <div class="form-group"><label>Email (optional)</label><input id="regEmail" type="email" placeholder="you@email.com"/></div>
-        <div class="form-group"><label>Phone Number *</label><div class="phone-flag"><select id="regCountryCode"><option value="+91">🇮🇳 +91</option></select><input id="regPhone" type="tel" placeholder="10-digit mobile" maxlength="10" oninput="this.value=this.value.replace(/[^0-9]/g,'')" required/></div></div>
+        <div class="form-group"><label>WhatsApp Number *</label><div class="phone-flag"><select id="regCountryCode"><option value="+91">🇮🇳 +91</option></select><input id="regPhone" type="tel" placeholder="10-digit WhatsApp number" maxlength="10" oninput="this.value=this.value.replace(/[^0-9]/g,'')" required/></div><p style="font-size:12px;color:var(--muted);margin-top:6px;">We'll send your OTP to this number on WhatsApp.</p></div>
         <div class="form-group"><label>Password *</label><div class="pw-wrap"><input id="regPass" type="password" placeholder="Create password (min 6 chars)" required/><button type="button" class="pw-eye" onclick="toggleEye('regPass','eyeReg')" id="eyeReg">👁</button></div></div>
         <div class="form-group"><label>Confirm Password *</label><div class="pw-wrap"><input id="regPassConfirm" type="password" placeholder="Re-enter password" required/><button type="button" class="pw-eye" onclick="toggleEye('regPassConfirm','eyeRegConfirm')" id="eyeRegConfirm">👁</button></div></div>
         <button class="btn-primary" style="width:100%;padding:13px;margin-top:4px;" id="sendOtpBtn" onclick="sendOTP()">Send OTP →</button>
@@ -556,7 +559,7 @@
       <div class="otp-step" id="regStep2">
         <div style="text-align:center;margin-bottom:20px;">
           <h3 style="color:var(--text);font-size:18px;">Verify your WhatsApp Number</h3>
-          <p style="color:var(--muted);font-size:13px;">OTP sent to <strong id="otpSentTo" style="color:var(--gold2)"></strong></p></div>
+          <p style="color:var(--muted);font-size:13px;">OTP sent on WhatsApp to <strong id="otpSentTo" style="color:var(--gold2)"></strong></p></div>
   
           <div style="max-width:280px;margin:20px auto;">
             <input type="text" id="otpSingle" inputmode="numeric" maxlength="6" placeholder="6 digit code" style="width:100%;text-align:center;letter-spacing:6px;font-size:22px;font-weight:700;background:var(--bg2);border:2px solid var(--border);border-radius:10px;padding:14px;outline:none;color:var(--text);" oninput="this.value=this.value.replace(/\D/g,'').slice(0,6)"/>
@@ -1209,6 +1212,16 @@
     </div>
   </div>
 </div>
+<div class="modal-overlay" id="otpSentModal" onclick="if(event.target===this)closeOtpSentModal()">
+        <div class="modal" style="max-width:360px;text-align:center;padding:30px 26px;">
+          <svg width="44" height="44" viewBox="0 0 24 24" fill="#25D366" aria-hidden="true"><path d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.64.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.6.13-.14.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.61-.92-2.2-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.21 3.08c.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.63.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.13-.27-.2-.57-.35zM12.04 21.5h-.01a9.4 9.4 0 0 1-4.8-1.31l-.34-.2-3.57.93.95-3.48-.22-.36a9.38 9.38 0 0 1-1.44-5c0-5.19 4.23-9.42 9.43-9.42 2.52 0 4.88.98 6.66 2.76a9.36 9.36 0 0 1 2.76 6.67c0 5.2-4.23 9.42-9.42 9.42zm8.02-17.44A11.27 11.27 0 0 0 12.04.75C5.8.75.72 5.83.72 12.07c0 2 .52 3.94 1.51 5.65L.62 23.25l5.66-1.48a11.3 11.3 0 0 0 5.75 1.47h.01c6.24 0 11.32-5.08 11.32-11.32 0-3.02-1.18-5.87-3.32-8.01z"/></svg>
+          <h3 style="font-size:19px;color:var(--text);margin:12px 0 8px;">OTP sent to your WhatsApp</h3>
+          <p style="font-size:14px;color:var(--text2);line-height:1.5;margin-bottom:4px;">We've sent a 6-digit code to</p>
+          <p id="otpSentModalPhone" style="font-size:16px;font-weight:700;color:var(--text);margin-bottom:10px;"></p>
+          <p style="font-size:12.5px;color:var(--muted);line-height:1.5;margin-bottom:20px;">Open WhatsApp, copy the code and enter it here. It can take up to a minute to arrive.</p>
+          <button class="btn-primary" style="width:100%;" onclick="closeOtpSentModal()">OK, enter OTP</button>
+        </div>
+      </div>
 <div class="modal-overlay" id="productModal" onclick="if(event.target===this)closeProductModal()">
   <div class="modal">
     <div style="display:flex;justify-content:space-between;align-items:center;">

@@ -8,8 +8,10 @@ import { escHtml, showToast } from '../ui/helpers';
 
 
 // ══════════ FAQ (MOST ASKED QUESTIONS) ══════════
+// Customer name/email/phone are readable only by admins (via admin_faq_contacts()).
+export const FAQ_PUBLIC_COLS = 'id,question,answer,source,status,show_on_home,sort_order,created_at';
 export async function loadFaqs() {
-const rows = await dbGet('faqs', {}, { order: 'sort_order', asc: true });
+const rows = await dbGet('faqs', {}, { order: 'sort_order', asc: true, select: FAQ_PUBLIC_COLS });
 store.faqs = rows;
 }
 export function applyFaqContent() {
@@ -78,7 +80,7 @@ export async function submitFaqQuestion() {
 if (!store.currentUser) { showToast('Please login to ask a question', 'error'); showPage('auth'); return; }
 const question = document.getElementById('faq-ask-question').value.trim();
 if (!question) { showToast('Please enter your question', 'error'); return; }
-const saved = await dbInsert('faqs', { question, answer: '', source: 'user', status: 'Pending', show_on_home: false, customer_name: store.currentUser.name, customer_email: store.currentUser.email, customer_phone: store.currentUser.phone || '', sort_order: 0 });
+const saved = await dbInsert('faqs', { question, answer: '', source: 'user', status: 'Pending', show_on_home: false, customer_name: store.currentUser.name, customer_email: store.currentUser.email, customer_phone: store.currentUser.phone || '', sort_order: 0 }, FAQ_PUBLIC_COLS);
 if (!saved) { showToast('Failed to submit. Please try again.', 'error'); return; }
 store.faqs.push(saved);
 document.getElementById('faq-ask-question').value = '';
