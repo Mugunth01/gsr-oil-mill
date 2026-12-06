@@ -64,7 +64,7 @@ itemsStr = o.items_detail.map(i => `${nameUnit(i)} ×${i.qty}`).join(', ');
           <option ${o.delivery_status==='Delivered'?'selected':''}>Delivered</option>
         </select>
       </td>
-      <td><button class="btn-outline" style="padding:6px 12px;font-size:12px;" onclick="viewAdminOrder('${o.id}')">View</button> <button class="btn-outline" style="padding:6px 12px;font-size:12px;" onclick="showBill(store.orders.find(x=>x.id=='${o.id}'))">🧾</button> ${o.status!=='Cancelled'?`<button class="del-btn" style="padding:6px 12px;font-size:12px;" onclick="openCancelOrderModal('${o.id}')">Cancel</button>`:`<span class="badge badge-red">Cancelled</span>`} <button class="del-btn" style="padding:6px 12px;font-size:12px;background:#7a1414;color:#fff;border-color:#7a1414;" onclick="deleteOrderAdmin('${o.id}')">🗑 Delete</button></td>
+      <td><button class="btn-outline" style="padding:6px 12px;font-size:12px;" onclick="viewAdminOrder('${o.id}')">View</button> <button class="btn-outline" style="padding:6px 12px;font-size:12px;" onclick="showBillById('${o.id}')">🧾</button> ${o.status!=='Cancelled'?`<button class="del-btn" style="padding:6px 12px;font-size:12px;" onclick="openCancelOrderModal('${o.id}')">Cancel</button>`:`<span class="badge badge-red">Cancelled</span>`} <button class="del-btn" style="padding:6px 12px;font-size:12px;background:#7a1414;color:#fff;border-color:#7a1414;" onclick="deleteOrderAdmin('${o.id}')">🗑 Delete</button></td>
       </tr>`;
   }).join('');
 }

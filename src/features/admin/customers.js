@@ -56,7 +56,7 @@ export async function viewAdminCustomer(userId) {
         <td>${o.delivery_status || 'Pending'}</td>
         <td>
           <button class="btn-outline" style="padding:5px 10px;font-size:12px;" onclick="viewAdminOrder('${o.id}')">View</button>
-          <button class="btn-outline" style="padding:5px 10px;font-size:12px;" onclick="showBill(store.orders.find(x=>x.id=='${o.id}'))">🧾 Bill</button>
+          <button class="btn-outline" style="padding:5px 10px;font-size:12px;" onclick="showBillById('${o.id}')">🧾 Bill</button>
         </td>
       </tr>`).join('')
     : `<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:16px;">No orders yet</td></tr>`;

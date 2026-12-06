@@ -148,7 +148,17 @@ export async function generateUniqueBillNo() {
   }
   return String(Date.now()).slice(-6); // fallback, astronomically unlikely to be hit
 }
+// Bill buttons in admin (orders, customers) look the order up by id; inline handlers
+// can't reach the module-scoped store directly.
+export function showBillById(id) {
+  const order = store.orders.find(x => String(x.id) === String(id));
+  if (!order) { showToast('Order not found. Please refresh and try again.', 'error'); return; }
+  showBill(order);
+}
 export function showBill(order) {
+  if (!order) { showToast('Order not found.', 'error'); return; }
+  // Accept a raw DB row too: the bill reads the fields normalizeOrder() prepares.
+  if (order.customer === undefined || order.items_detail === undefined) order = normalizeOrder(order);
   const c = store.content;
   const logoHtml = c.logoUrl
     ? `<img src="${convertGDriveUrl(c.logoUrl)}" style="height:56px;object-fit:contain;"/>`
@@ -306,5 +316,6 @@ window.placeOrder = placeOrder;
 window.saveUserDashAddress = saveUserDashAddress;
 
 window.showBill = showBill;
+window.showBillById = showBillById;
 
 window.toggleUserAddressEdit = toggleUserAddressEdit;

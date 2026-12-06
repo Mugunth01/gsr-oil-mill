@@ -20,7 +20,7 @@
 
 import { sb } from '../lib/supabaseClient';
 import { checkoutState, store } from '../store/state';
-import { showOrderPlacedAndNotify } from './orders';
+import { normalizeOrder, showOrderPlacedAndNotify } from './orders';
 import { showToast } from '../ui/helpers';
 
 export function initPayments() {
@@ -122,9 +122,15 @@ export async function payWithRazorpay() {
             btn.disabled = false; btn.textContent = originalLabel;
             return;
           }
-          const order = verifyData.order;
+          // The server may return only {id, bill_no} (e.g. when the Razorpay webhook saved the
+          // order first), so load the full order before building the bill.
+          let order = verifyData.order || {};
+          if (order.id) {
+            const { data: fullRow } = await sb.from('orders').select('*').eq('id', order.id).maybeSingle();
+            if (fullRow) order = fullRow;
+          }
           showOrderPlacedAndNotify(
-            { ...order, items: order.items_text || order.items, payment_method: 'Razorpay (UPI)' },
+            normalizeOrder({ ...order, payment_method: 'Razorpay (UPI)' }),
             'Paid via Razorpay (UPI)',
             `Razorpay (UPI) - Paid (TXN: ${response.razorpay_payment_id})`
           );
