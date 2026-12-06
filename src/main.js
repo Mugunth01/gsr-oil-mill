@@ -9,6 +9,7 @@ import { renderAdminDelhiverySetup, renderAdminDelivery, renderAdminDeliveryDays
 import { renderAdminFaq, updateFaqPendingBadge } from './features/admin/faq';
 import { loadBillSettingsEditor, loadUpiSettingsEditor, renderAdminOrders } from './features/admin/orders';
 import { loadRazorpaySettingsEditor } from './features/admin/razorpay';
+import { applySeo, loadSeoEditor } from './features/admin/seo';
 import { renderAdminPolicies } from './features/admin/policies';
 import { closeProductModal, populateOfferProductSelect, renderActiveOffers, renderAdminProducts, setupProductImgPreviews } from './features/admin/products';
 import { renderAdminReviews } from './features/admin/reviews';
@@ -147,7 +148,7 @@ const cap=name.charAt(0).toUpperCase()+name.slice(1);
 const panel=document.getElementById('admin'+cap);const side=document.getElementById('sidebar'+cap);
 if(panel)panel.classList.add('active');if(side)side.classList.add('active');
 const actions={dashboard:renderAdminDashboard,products:renderAdminProducts,reviews:renderAdminReviews,orders:renderAdminOrders,customers:renderAdminCustomers,offers:()=>{populateOfferProductSelect();renderActiveOffers();},hero:loadHeroEditor,slides:loadSlidesEditor,ticker:loadTickerEditor,categories:renderCategoriesAdmin,logo:loadLogoEditor,about:loadAboutEditor,
-contact_edit:()=>{loadContactEditor();loadBranchesEditor();},features:loadFeaturesEditor,delivery:renderAdminDelivery,deliverydays:renderAdminDeliveryDays,delhiverysetup:renderAdminDelhiverySetup,storage:refreshStorage,promo:loadPromoEditor,billsettings:loadBillSettingsEditor,shopcontent:loadShopContentEditor,valuepackcontent:loadVpPageContentEditor,upisettings:loadUpiSettingsEditor,razorpaysettings:loadRazorpaySettingsEditor,faq:renderAdminFaq,policies:renderAdminPolicies};
+contact_edit:()=>{loadContactEditor();loadBranchesEditor();},features:loadFeaturesEditor,delivery:renderAdminDelivery,deliverydays:renderAdminDeliveryDays,delhiverysetup:renderAdminDelhiverySetup,storage:refreshStorage,promo:loadPromoEditor,billsettings:loadBillSettingsEditor,shopcontent:loadShopContentEditor,valuepackcontent:loadVpPageContentEditor,upisettings:loadUpiSettingsEditor,razorpaysettings:loadRazorpaySettingsEditor,seo:loadSeoEditor,faq:renderAdminFaq,policies:renderAdminPolicies};
 if(actions[name])actions[name]();
 // Automatically scroll down to the panel on mobile devices
 if(window.innerWidth <= 640 && panel) {
@@ -216,7 +217,7 @@ export async function init() {
   if(ofStart)ofStart.value=fmt(now);if(ofEnd)ofEnd.value=fmt(later);
    try {
     await Promise.all([loadSlabs(), loadProducts(),loadOffers(),loadSiteContent(),loadHeroSlides(),loadCategories(), loadReviews(), loadFaqs(), loadPolicies()]);
-    applyContent();applyLogo();renderHeroSlides();populateFilterBar();renderTopCategories();renderFooterCategories();renderHomeCategoryBlocks();setupScrollReveal();setupProductImgPreviews();renderHomeFaqs();updateFaqPendingBadge();startSearchPlaceholderCycle();renderFooterPolicyLinks();
+    applyContent();applySeo();applyLogo();renderHeroSlides();populateFilterBar();renderTopCategories();renderFooterCategories();renderHomeCategoryBlocks();setupScrollReveal();setupProductImgPreviews();renderHomeFaqs();updateFaqPendingBadge();startSearchPlaceholderCycle();renderFooterPolicyLinks();
     setTimeout(renderHomeReviews, 1500);
     const {data:{session}}=await sb.auth.getSession();
     if(session)await onLoginSuccess(session.user, false);
