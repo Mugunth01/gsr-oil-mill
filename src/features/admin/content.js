@@ -224,7 +224,7 @@ container.innerHTML = store.heroSlides.map((s, i) => {
       ${textOverlay}
       ${!convertedUrl && !isVideo ? `<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:clamp(80px,14vw,160px);opacity:.12;z-index:1;pointer-events:none;">${visuals[i%3]}</div>` : ''}
       <div class="slide-content">
-        ${s.title ? `<h1>${(s.title||'').replace(/\n/g,'<br/>')}</h1>` : ''}
+        ${s.title ? `<h2>${(s.title||'').replace(/\n/g,'<br/>')}</h2>` : ''}
         ${s.subtitle ? `<p>${s.subtitle}</p>` : ''}
         <div class="hero-btns">
           <button class="btn-hero-primary" onclick="handleHeroClick('${s.button_link||'shop'}')">Shop Now</button>
@@ -542,7 +542,7 @@ const list = c.featuresList || [];
 const cardsHtml = list.map(f => {
   // If it's a URL, render an image. Otherwise, treat it as an emoji/text.
   const iconHtml = (f.icon && f.icon.startsWith('http')) 
-    ? `<img src="${convertGDriveUrl(f.icon)}" style="width:34px;height:34px;object-fit:contain;"/>` 
+    ? `<img src="${convertGDriveUrl(f.icon)}" alt="" style="width:34px;height:34px;object-fit:contain;"/>` 
     : f.icon;
     
   return `<div class="feat-card">

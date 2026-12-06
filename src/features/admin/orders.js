@@ -175,7 +175,7 @@ export async function updateOrderDelivery(id, status) {
            to_email: order.customer_email,
            customer_name: order.customer,
            order_id: order.id,
-           review_link: window.location.origin + window.location.pathname + '#user'
+           review_link: window.location.origin + '/account'
          });
          showToast('Delivery updated & Review request sent!');
        } catch (e) {

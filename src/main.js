@@ -9,7 +9,9 @@ import { renderAdminDelhiverySetup, renderAdminDelivery, renderAdminDeliveryDays
 import { renderAdminFaq, updateFaqPendingBadge } from './features/admin/faq';
 import { loadBillSettingsEditor, loadUpiSettingsEditor, renderAdminOrders } from './features/admin/orders';
 import { loadRazorpaySettingsEditor } from './features/admin/razorpay';
-import { applySeo, loadSeoEditor } from './features/admin/seo';
+import { applySeo, loadSeoEditor, setPageSeo, setSeo } from './features/admin/seo';
+import { parseRoute, setUrl, interceptLinks } from './router';
+import { PAGE_PATHS } from './seo-shared';
 import { renderAdminPolicies } from './features/admin/policies';
 import { closeProductModal, populateOfferProductSelect, renderActiveOffers, renderAdminProducts, setupProductImgPreviews } from './features/admin/products';
 import { renderAdminReviews } from './features/admin/reviews';
@@ -21,7 +23,7 @@ import { applyDeliveryPolicyLinkVisibility, loadSlabs } from './features/deliver
 import { applyFaqContent, loadFaqs, renderFaqAskBox, renderFaqPage, renderHomeFaqs } from './features/faqs';
 import { renderUserDash } from './features/orders';
 import { closeRegPolicyModalDirect, loadPolicies, openPolicyPage, renderFooterPolicyLinks } from './features/policies';
-import { applyShopContent, applyVpContent, loadCategories, loadOffers, loadProducts, openProductPage, populateFilterBar, renderFooterCategories, renderHomeCategoryBlocks, renderShop, renderTopCategories, renderValuePacks, startSearchPlaceholderCycle } from './features/products';
+import { applyShopContent, applyVpContent, loadCategories, loadOffers, loadProducts, openProductPage, openCategory, populateFilterBar, renderFooterCategories, renderHomeCategoryBlocks, renderShop, renderTopCategories, renderValuePacks, startSearchPlaceholderCycle } from './features/products';
 import { loadReviews, renderHomeReviews } from './features/reviews';
 import { EMAILJS_PUBLIC_KEY } from './config/env';
 import { dbGet, dbUpdate } from './lib/api';
@@ -113,10 +115,9 @@ window.scrollTo({top:0,behavior:'smooth'});
 setTimeout(() => {
 target.querySelectorAll('.reveal').forEach(el => { if (el.getBoundingClientRect().top < window.innerHeight) el.classList.add('visible'); });
 }, 50);
-if (!skipHistory) {
-  const hash = '#' + page;
-  if (location.hash !== hash) history.pushState({page}, '', hash);
-}
+if (!skipHistory) setUrl(PAGE_PATHS[page] || '/', {page});
+// product / policy / category pages set their own SEO after this call
+if (!['product', 'policy'].includes(page)) setPageSeo(page);
 // Toggle global footer visibility
 const hideFooterOn = ['admin', 'auth', 'user', 'checkout', 'booking'];
 const globalFooter = document.getElementById('globalFooter');
@@ -183,28 +184,23 @@ if (document.getElementById('categoryModal')?.classList.contains('open')) {
   closeCategoryModal();
   return;
 }
-const state = e.state;
-if (state && state.page === 'product' && state.id) {
-  openProductPage(state.id, true);
-} else if (state && state.page === 'policy' && state.id) {
-  openPolicyPage(state.id, true);
-} else if (state && state.page) {
-  showPage(state.page, true);
-} else {
-    const hash = location.hash.replace('#', '');
-if (hash.startsWith('product-')) {
-  const id = parseInt(hash.split('-')[1]);
-  if (!isNaN(id)) openProductPage(id, true);
-} else if (hash.startsWith('policy-')) {
-  const id = parseInt(hash.split('-')[1]);
-  if (!isNaN(id)) openPolicyPage(id, true);
-} else if (hash && document.getElementById('page-' + hash)) {
-    showPage(hash, true);
+routeTo(parseRoute());
+});
+// Open whatever page a route (from parseRoute) points to, without adding history.
+function routeTo(r) {
+  if (r.page === 'product') {
+    if (store.products.some(p => p.id === r.id && !p.hidden)) openProductPage(r.id, true);
+    else { setUrl('/shop', {page:'shop'}, true); showPage('shop', true); }
+  } else if (r.page === 'policy') {
+    if (store.policies.some(p => p.id === r.id && p.active !== false)) openPolicyPage(r.id, true);
+    else { setUrl('/', {page:'home'}, true); showPage('home', true); }
+  } else if (r.page === 'category') {
+    openCategory(r.slug, true);
   } else {
-    showPage('home', true);
+    showPage(r.page, true);
+    if (r.notFound) setSeo({ title: 'Page not found | GSR Oil Mill', description: '', path: location.pathname, noindex: true });
   }
 }
-});
 // ══════════ INIT ══════════
 export async function init() {
   emailjs.init(EMAILJS_PUBLIC_KEY);
@@ -234,24 +230,18 @@ export async function init() {
     // message, never a static placeholder that looks like real data.
     console.error('init() failed', e);
     showBootError();
+    return; // keep the URL as-is so Retry reopens the same page
   }
-const initialHash = location.hash.replace('#', '');
-if (initialHash.startsWith('product-')) {
-  const id = parseInt(initialHash.split('-')[1]);
-  history.replaceState({page:'product', id}, '', location.hash);
-  if (!isNaN(id)) openProductPage(id, true);
-} else if (initialHash.startsWith('policy-')) {
-  const id = parseInt(initialHash.split('-')[1]);
-  history.replaceState({page:'policy', id}, '', location.hash);
-  if (!isNaN(id)) openPolicyPage(id, true);
-} else if (initialHash && document.getElementById('page-' + initialHash)) {
-    history.replaceState({page: initialHash}, '', location.hash);
-    showPage(initialHash, true);
-  } else {
-    history.replaceState({page:'home'}, '', '#home');
-    const gf = document.getElementById('globalFooter'); if (gf) gf.style.display = 'block';
-  }
+const route = parseRoute();
+routeTo(route);
+// Settle on the page's clean URL (the canonical it just set). This rewrites
+// old #hash links, /index.html and outdated product slugs; auth tokens in the
+// hash are left alone for Supabase.
+const canonicalPath = new URL(document.querySelector('link[rel="canonical"]')?.href || location.href).pathname;
+const keepHash = location.hash.includes('=') ? location.hash : '';
+history.replaceState({page: route.page, id: route.id}, '', canonicalPath + location.search + keepHash);
 }
+interceptLinks(path => { history.pushState({}, '', path); routeTo(parseRoute()); });
 function showBootError() {
   const boot = document.getElementById('bootSkeleton');
   if (!boot) return;

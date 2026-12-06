@@ -83,7 +83,7 @@ button{cursor:pointer;border:none;font-family:var(--font-body);}
 .slide-bg-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;}
 .slide-content{position:relative;z-index:2;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:32px 24px;}
 .slide.active .slide-content{animation:fadeUp .9s ease both;}
-.slide-content h1{font-family:var(--font-display);font-size:clamp(22px,4vw,52px);line-height:1.1;color:#fff;margin-bottom:12px;text-shadow:0 2px 20px rgba(0,0,0,.5);}
+.slide-content h2{font-family:var(--font-display);font-size:clamp(22px,4vw,52px);line-height:1.1;color:#fff;margin-bottom:12px;text-shadow:0 2px 20px rgba(0,0,0,.5);}
 .slide-content p{font-size:clamp(13px,1.8vw,16px);color:rgba(255,255,255,.82);max-width:500px;margin:0 auto 24px;line-height:1.6;text-shadow:0 1px 8px rgba(0,0,0,.4);}
 .hero-btns{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;}
 .btn-hero-primary{background:linear-gradient(135deg,var(--gold2),var(--gold3));color:#fff;padding:12px 28px;border-radius:9px;font-size:14px;font-weight:700;cursor:pointer;box-shadow:0 4px 20px rgba(184,114,26,.4);letter-spacing:.3px;transition:transform .2s,box-shadow .2s;}
@@ -213,7 +213,7 @@ button{cursor:pointer;border:none;font-family:var(--font-body);}
 .section{padding:64px 24px;max-width:1200px;margin:0 auto;}
 .section-head{text-align:center;margin-bottom:48px;}
 .eyebrow{font-size:11px;font-weight:600;color:var(--gold2);letter-spacing:3px;text-transform:uppercase;margin-bottom:10px;}
-.section-head h2{font-family:var(--font-display);font-size:clamp(28px,4vw,44px);color:var(--text);line-height:1.15;margin-bottom:12px;}
+.section-head h1,.section-head h2{font-family:var(--font-display);font-size:clamp(28px,4vw,44px);color:var(--text);line-height:1.15;margin-bottom:12px;}
 .section-head p{color:var(--muted);font-size:15px;max-width:500px;margin:0 auto;}
 .section-divider{height:1px;background:linear-gradient(90deg,transparent,var(--border2),transparent);margin:0;}
 .header-search-row{background:var(--bg);padding:14px 24px 4px;}
@@ -696,7 +696,7 @@ body.cart-open #waFloat{display:none !important;}
 /* ---- HOME CATEGORY BANNERS: taller ratio on mobile ---- */
   .home-cat-img-wrapper{ aspect-ratio: 4/3 !important; max-width: 100% !important; border-radius:0 !important; }
 .slide-content{ padding:20px 16px; }
-  .slide-content h1{ font-size:24px; margin-bottom:8px; }
+  .slide-content h2{ font-size:24px; margin-bottom:8px; }
   .slide-content p{ font-size:13px; margin-bottom:16px; }
   .btn-hero-primary{ padding:10px 22px; font-size:13px; }
   /* ---- TOP CATEGORY CIRCLES: horizontal scroll instead of wrap ---- */
@@ -732,7 +732,7 @@ body.cart-open #waFloat{display:none !important;}
   /* ---- SECTIONS: less side padding wasted on tiny screens ---- */
   .section{ padding:40px 14px; }
   .section-head{ margin-bottom:28px; }
-  .section-head h2{ font-size:26px; }
+  .section-head h1,.section-head h2{ font-size:26px; }
   /* ---- FEATURE CARDS ---- */
   .feat-card{ padding:22px 16px; }
   /* ---- REVIEWS CAROUSEL ---- */

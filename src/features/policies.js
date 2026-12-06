@@ -2,6 +2,9 @@
 
 import { dbGet } from '../lib/api';
 import { showPage } from '../main';
+import { setUrl } from '../router';
+import { setSeo } from './admin/seo';
+import { policyPath, policySeo, breadcrumbJsonLd } from '../seo-shared';
 import { store } from '../store/state';
 import { escHtml } from '../ui/helpers';
 
@@ -16,9 +19,9 @@ export function renderFooterPolicyLinks() {
   const el = document.getElementById('footerPolicyLinks');
   if (!el) return;
   const brandName = store.content.logoText || 'GSR Oil Mill';
-  const brandHtml = `<a onclick="showPage('home')" style="font-weight:600;color:var(--text2);">© ${escHtml(brandName)}</a>`;
+  const brandHtml = `<a href="/" onclick="showPage('home')" style="font-weight:600;color:var(--text2);">© ${escHtml(brandName)}</a>`;
   const active = store.policies.filter(p => p.active !== false);
-  const parts = [brandHtml, ...active.map(p => `<a onclick="openPolicyPage(${p.id})">${escHtml(p.title)}</a>`)];
+  const parts = [brandHtml, ...active.map(p => `<a href="${policyPath(p)}" onclick="openPolicyPage(${p.id})">${escHtml(p.title)}</a>`)];
   el.innerHTML = parts.join('<span style="color:var(--muted);">·</span>');
 }
 export function openPolicyPage(id, skipHistory) {
@@ -28,10 +31,8 @@ export function openPolicyPage(id, skipHistory) {
   document.getElementById('policy-page-title-crumb').textContent = p.title;
   document.getElementById('policy-page-content').innerHTML = (p.content||'').split('\n').filter(Boolean).map(line => `<p style="margin-bottom:14px;">${escHtml(line)}</p>`).join('');
   showPage('policy', true);
-  if (!skipHistory) {
-    const hash = '#policy-' + id;
-    if (location.hash !== hash) history.pushState({page:'policy', id}, '', hash);
-  }
+  if (!skipHistory) setUrl(policyPath(p), {page:'policy', id});
+  setSeo({ ...policySeo(p), path: policyPath(p), jsonLd: breadcrumbJsonLd([['Home','/'],[p.title, policyPath(p)]]) });
 }
 
 // Sign-up agreement links: show the policy in a popup over the registration form,

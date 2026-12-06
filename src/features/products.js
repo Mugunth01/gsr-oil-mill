@@ -7,6 +7,9 @@ import { sb } from '../lib/supabaseClient';
 import { loadOrders } from './orders';
 import { dbGet } from '../lib/api';
 import { showPage } from '../main';
+import { setUrl } from '../router';
+import { setSeo, setPageSeo } from './admin/seo';
+import { SITE, productPath, categoryPath, productSeo, categorySeo, productJsonLd, breadcrumbJsonLd, cleanText } from '../seo-shared';
 import { store } from '../store/state';
 import { convertGDriveUrl, escHtml, nameUnit, starsHtml } from '../ui/helpers';
 
@@ -36,9 +39,9 @@ let topCats = store.categories.filter(c => (store.content.headerCategories || []
 export function renderFooterCategories() {
 const el = document.getElementById('footerCategoryLinks');
 if (!el) return;
-let html = `<a onclick="showPage('shop');filterProducts('all')">Shop All</a>`;
-html += `<a onclick="showPage('valuepacks')">Value Packs</a>`;
-html += store.categories.sort((a,b)=>a.sort_order-b.sort_order).map(c=>`<a onclick="showPage('shop');filterProducts('${c.slug}')">${c.name}</a>`).join('');
+let html = `<a href="/shop" onclick="showPage('shop');filterProducts('all')">Shop All</a>`;
+html += `<a href="/value-packs" onclick="showPage('valuepacks')">Value Packs</a>`;
+html += store.categories.sort((a,b)=>a.sort_order-b.sort_order).map(c=>`<a href="${categoryPath(c.slug)}" onclick="showPage('shop');filterProducts('${c.slug}')">${c.name}</a>`).join('');
 el.innerHTML = html;
 }
 // ══════════ HOME CATEGORY BLOCKS ══════════
@@ -262,7 +265,7 @@ const clickAttr=`onclick="openProductPage(${p.id})" style="cursor:pointer;"`;
 const nameWithUnit = p.unit ? `${p.name} ${p.unit}` : p.name;
 const oosBadge = p.out_of_stock ? `<div class="oos-badge">Out of Stock</div>` : '';
 const addBtnHtml = p.out_of_stock ? `<button class="add-btn" disabled>Out of Stock</button>` : `<button class="add-btn" onclick="addToCart(${p.id})">Add to cart</button>`;
-return `<div class="product-card"><div class="product-img ${layoutClass}" ${clickAttr}>${imgContent}${logoBadge}${offerBadge}${vpBadge}${oosBadge}</div><div class="product-body"><h3 onclick="openProductPage(${p.id})" style="cursor:pointer;transition:color .2s;" onmouseover="this.style.color='var(--gold2)'" onmouseout="this.style.color='var(--gold3)'">${nameWithUnit}</h3>${renderRatingRow(p)}<p class="desc">${p.description||''}</p><div class="product-footer">${priceHTML}${addBtnHtml}</div></div></div>`;
+return `<div class="product-card"><div class="product-img ${layoutClass}" ${clickAttr}>${imgContent}${logoBadge}${offerBadge}${vpBadge}${oosBadge}</div><div class="product-body"><h3 style="transition:color .2s;" onmouseover="this.style.color='var(--gold2)'" onmouseout="this.style.color='var(--gold3)'"><a href="${productPath(p)}" onclick="openProductPage(${p.id})" style="color:inherit;text-decoration:none;cursor:pointer;">${nameWithUnit}</a></h3>${renderRatingRow(p)}<p class="desc">${p.description||''}</p><div class="product-footer">${priceHTML}${addBtnHtml}</div></div></div>`;
 }
 export let shopState = { categories: [], offersOnly:false, search: '', minPrice: null, maxPrice: null, sortBy:'default' };
 export function renderShop(filter) {
@@ -300,7 +303,33 @@ if (shopState.sortBy === 'price_asc') filtered = filtered.slice().sort((a,b)=>ca
     offersBtn.classList.toggle('active-offer', shopState.offersOnly);
   }
 }
-export function filterProducts(cat) { renderShop(cat); }
+export function filterProducts(cat) {
+  renderShop(cat);
+  // Reflect the chosen category in the URL and page title while on the shop page.
+  if (!document.getElementById('page-shop')?.classList.contains('active')) return;
+  const c = store.categories.find(x => x.slug === cat);
+  if (c) { setUrl(categoryPath(c.slug), {page:'category', slug:c.slug}, true); setCategorySeo(c); }
+  else { setUrl('/shop', {page:'shop'}, true); setPageSeo('shop'); }
+}
+// /category/<slug>
+export function openCategory(slug, skipHistory) {
+  const c = store.categories.find(x => x.slug === slug);
+  showPage('shop', true);
+  renderShop(c ? slug : 'all');
+  if (!skipHistory) setUrl(c ? categoryPath(slug) : '/shop', {page:'category', slug});
+  if (c) setCategorySeo(c); else setPageSeo('shop');
+}
+function setCategorySeo(c) {
+  const items = store.products.filter(p => !p.hidden && (p.categories||[]).includes(c.slug));
+  setSeo({
+    ...categorySeo(c, items.length),
+    path: categoryPath(c.slug),
+    jsonLd: [
+      breadcrumbJsonLd([['Home','/'],['Shop','/shop'],[c.name, categoryPath(c.slug)]]),
+      { '@context':'https://schema.org', '@type':'ItemList', itemListElement: items.map((p,i) => ({ '@type':'ListItem', position:i+1, url: SITE + productPath(p), name: cleanText(`${p.name} ${p.unit||''}`) })) },
+    ],
+  });
+}
 export function onShopSearchInput(val) {
   shopState.search = val; renderShop();
   renderProductSuggestions(val, 'shopSearchSuggest', (p) => {
@@ -354,7 +383,7 @@ currentPdpId = id;
   // Breadcrumbs
   const cat = store.categories.find(c => c.slug === p.category);
   const catName = cat ? cat.name : 'Shop';
-  document.getElementById('pdp-breadcrumbs').innerHTML = `<a onclick="showPage('home')">Home</a> / <a onclick="showPage('shop');filterProducts('${p.category}')">${catName}</a> / <span style="color:var(--muted)">${p.name}</span>`;
+  document.getElementById('pdp-breadcrumbs').innerHTML = `<a href="/" onclick="showPage('home')">Home</a> / <a href="${cat ? categoryPath(cat.slug) : '/shop'}" onclick="showPage('shop');filterProducts('${p.category}')">${catName}</a> / <span style="color:var(--muted)">${p.name}</span>`;
   
   // Details
   document.getElementById('pdp-title').textContent = p.unit ? `${p.name} ${p.unit}` : p.name;
@@ -417,7 +446,7 @@ let accHtml = '';
     if (pdpImagesList.length > 1) {
       thumbsEl.innerHTML = pdpImagesList.map((img, i) => `
         <div class="pdp-thumb ${i===0?'active':''}" onclick="setPdpMainImage(${i})">
-          <img src="${img}" alt="Thumb"/>
+          <img src="${img}" alt="${escHtml(p.name)} – photo ${i+1}"/>
         </div>
       `).join('');
       
@@ -460,10 +489,18 @@ renderPdpReviews(p.id);
 // Related Products
 renderPdpRelated(p.id, p.category);
 showPage('product', true);
-if (!skipHistory) {
-  const hash = '#product-' + id;
-  if (location.hash !== hash) history.pushState({page:'product', id}, '', hash);
-}
+if (!skipHistory) setUrl(productPath(p), {page:'product', id});
+const price = calcOfferPrice(p).price;
+const img = /^https:\/\//.test(p.image_url || '') && !p.image_url.includes('drive.google') ? p.image_url.trim() : '';
+setSeo({
+  ...productSeo(p, price, cat?.name),
+  path: productPath(p),
+  image: img || undefined,
+  jsonLd: [
+    productJsonLd(p, price, img),
+    breadcrumbJsonLd([['Home','/'], ...(cat ? [[cat.name, categoryPath(cat.slug)]] : [['Shop','/shop']]), [`${p.name} ${p.unit||''}`, productPath(p)]]),
+  ],
+});
 }
 export function setPdpMainImage(idx, manual = true) {
   pdpCurrentImgIdx = idx;
@@ -601,7 +638,7 @@ if (!revs.length) {
 }
 if (sectionWrap) sectionWrap.style.display = '';
 container.innerHTML = `<div class="reviews-carousel" style="padding:10px 0;">` + revs.map(r => {
-  const userImg = r.image_url ? `<img class="review-img" src="${convertGDriveUrl(r.image_url)}" onclick="openLightbox(['${r.image_url}'],0,'Review Photo')" style="margin:0;"/>` : '';
+  const userImg = r.image_url ? `<img class="review-img" src="${convertGDriveUrl(r.image_url)}" alt="Customer review photo" onclick="openLightbox(['${r.image_url}'],0,'Review Photo')" style="margin:0;"/>` : '';
   const verifyBadge = `<svg style="width:16px;height:16px;color:#059669;vertical-align:middle;margin-left:4px;" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path></svg>`;
   const authorHtml = r.source_url
 ? `<a href="${escHtml(r.source_url)}" target="_blank" style="text-decoration:underline;color:#1a73e8;">${escHtml(r.customer_name)}</a>`
@@ -649,7 +686,7 @@ export function renderProductSuggestions(query, dropId, onSelect) {
   drop.innerHTML = matches.map(p => {
     const {price} = calcOfferPrice(p);
     const imgs = getProductImages(p);
-    const img = imgs.length ? `<img src="${imgs[0]}"/>` : `<div style="width:38px;height:38px;display:flex;align-items:center;justify-content:center;font-size:20px;">${p.icon||'🫙'}</div>`;
+    const img = imgs.length ? `<img src="${imgs[0]}" alt="${escHtml(p.name)}"/>` : `<div style="width:38px;height:38px;display:flex;align-items:center;justify-content:center;font-size:20px;">${p.icon||'🫙'}</div>`;
     return `<div class="search-suggest-item" data-pid="${p.id}"><div style="display:flex;align-items:center;gap:12px;flex:1;">${img}<div><div class="ssi-name">${nameUnit(p)}</div><div class="ssi-price">₹${price}</div></div></div></div>`;
   }).join('');
   drop.classList.add('open');

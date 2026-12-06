@@ -25,8 +25,8 @@ const avg = approvedReviews.reduce((sum, r) => sum + Number(r.rating), 0) / appr
 const avgStarsHtml = starsHtml(avg, {size:24});
 const cards = approvedReviews.map(r => {
   const p = store.products.find(x => x.id == r.product_id);
-  const pThumb = p && p.image_url ? `<img class="product-thumb" src="${convertGDriveUrl(p.image_url)}" onclick="showPage('shop')" title="View ${p.name}"/>` : '';
-  const userImg = r.image_url ? `<img class="review-img" src="${convertGDriveUrl(r.image_url)}" onclick="openLightbox(['${r.image_url}'],0,'Review Photo')"/>` : '';
+  const pThumb = p && p.image_url ? `<img class="product-thumb" src="${convertGDriveUrl(p.image_url)}" alt="${p.name}" onclick="showPage('shop')" title="View ${p.name}"/>` : '';
+  const userImg = r.image_url ? `<img class="review-img" src="${convertGDriveUrl(r.image_url)}" alt="Customer review photo" onclick="openLightbox(['${r.image_url}'],0,'Review Photo')"/>` : '';
   const verifyBadge = `<svg style="width:16px;height:16px;color:#059669;vertical-align:middle;margin-left:4px;" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path></svg>`;
   const authorHtml = r.source_url
 ? `<a href="${escHtml(r.source_url)}" target="_blank" style="text-decoration:underline;color:#1a73e8;">${escHtml(r.customer_name)}</a>`
